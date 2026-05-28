@@ -594,9 +594,7 @@ export async function createOrder(
       return { data: toOrder(myOrders[0]), source: 'api' }
     }
 
-    const created = createFallbackOrderFromPayload(payload)
-    setFallbackOrders([created, ...getFallbackOrders()])
-    return { data: created, source: 'fallback' }
+    throw new ApiError('Order created, but backend did not return created order payload', 502, null)
   } catch (error) {
     if (!shouldFallback(error)) {
       throw error
@@ -613,10 +611,7 @@ export async function getOrdersMe(): Promise<{ data: Order[]; source: 'api' | 'f
     const response = await httpRequest<any[]>('/orders/my')
     return { data: sortOrdersNewestFirst(response.map(toOrder)), source: 'api' }
   } catch (error) {
-    if (!shouldFallback(error)) {
-      throw error
-    }
-    return { data: sortOrdersNewestFirst(getFallbackOrders()), source: 'fallback' }
+    throw error
   }
 }
 
@@ -630,10 +625,7 @@ export async function getOrdersRestaurant(): Promise<{ data: Order[]; source: 'a
     const response = await httpRequest<any[]>(`/restaurants/${restaurantId}/orders`)
     return { data: sortOrdersNewestFirst(response.map(toOrder)), source: 'api' }
   } catch (error) {
-    if (!shouldFallback(error)) {
-      throw error
-    }
-    return { data: sortOrdersNewestFirst(getFallbackOrders()), source: 'fallback' }
+    throw error
   }
 }
 
@@ -740,6 +732,18 @@ export async function updateOrderStatus(
 
     throw new ApiError('Status update endpoint not available for this transition', 404, null)
   } catch (error) {
+    const strictApiStatuses: OrderStatus[] = [
+      'ACCEPTED_BY_RESTAURANT',
+      'REJECTED_BY_RESTAURANT',
+      'PREPARING',
+      'READY_FOR_PICKUP',
+      'DELIVERING',
+      'DELIVERED',
+    ]
+    if (strictApiStatuses.includes(payload.status)) {
+      throw error
+    }
+
     if (!shouldFallback(error)) {
       throw error
     }
@@ -799,9 +803,7 @@ export async function reportDeliveryProblem(
       body: JSON.stringify(payload),
     })
   } catch (error) {
-    if (!shouldFallback(error)) {
-      throw error
-    }
+    throw error
   }
 }
 
@@ -815,8 +817,6 @@ export async function updateCourierDeliveryLocation(
       body: JSON.stringify(payload),
     })
   } catch (error) {
-    if (!shouldFallback(error)) {
-      throw error
-    }
+    throw error
   }
 }

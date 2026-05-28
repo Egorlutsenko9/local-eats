@@ -38,6 +38,15 @@ export class PrismaCourierDeliveryWriter implements CourierDeliveryWriter {
         });
     }
 
+    async clearLocation(courierProfileId: string): Promise<void> {
+        await this.prisma.$executeRaw`
+            UPDATE courier_profiles
+            SET current_location = NULL,
+                updated_at = NOW()
+            WHERE id = ${courierProfileId}
+        `;
+    }
+
     async updateLocation(courierProfileId: string, latitude: number, longitude: number): Promise<void> {
         await this.prisma.$executeRaw`
             UPDATE courier_profiles

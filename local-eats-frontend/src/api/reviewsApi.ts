@@ -48,6 +48,18 @@ export async function getCourierReviews(
   }
 }
 
+export async function getRestaurantReviews(
+  restaurantId: string,
+): Promise<{ data: AppReview[]; source: 'api' | 'fallback' }> {
+  try {
+    const response = await httpRequest<any[]>(`/restaurants/${restaurantId}/reviews`, { auth: false })
+    return { data: response.map(toReview), source: 'api' }
+  } catch (error) {
+    if (!shouldFallback(error)) throw error
+    return { data: [], source: 'fallback' }
+  }
+}
+
 export async function createRestaurantReview(payload: { orderId: string; rating: number; comment?: string }): Promise<void> {
   await httpRequest<void>('/reviews/restaurant', {
     method: 'POST',

@@ -38,6 +38,7 @@ export function createMockCourierDeliveryWriter(): jest.Mocked<CourierDeliveryWr
         markBusy: jest.fn(),
         markOnline: jest.fn(),
         incrementCompletedDeliveries: jest.fn(),
+        clearLocation: jest.fn(),
         updateLocation: jest.fn(),
     };
 }

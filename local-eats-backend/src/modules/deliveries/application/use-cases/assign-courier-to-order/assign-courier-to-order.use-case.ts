@@ -89,6 +89,7 @@ export class AssignCourierToOrderUseCase {
                 command.actorUserId,
             );
             await this.courierDeliveryWriter.markBusy(command.courierProfileId);
+            await this.courierDeliveryWriter.clearLocation(command.courierProfileId);
 
             await this.eventPublisher.publishAll([
                 new DeliveryAssignedEvent(command.orderId, command.courierProfileId, command.actorUserId),
