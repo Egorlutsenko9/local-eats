@@ -1,0 +1,2049 @@
+﻿import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode, type SyntheticEvent } from 'react'
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  NavLink,
+  Route,
+  Routes,
+  useNavigate,
+  useParams,
+} from 'react-router-dom'
+import {
+  assignCourier,
+  createOrder,
+  getOrdersCourier,
+  getOrdersMe,
+  getOrdersRestaurant,
+  getRestaurantMenu,
+  getRestaurants,
+  updateOrderStatus,
+} from './api/foodApi'
+import { confirmPasswordReset, requestPasswordReset } from './api/authApi'
+import { getAdminDashboard, getAdminDeliveryProblems, resolveDeliveryProblem } from './api/adminApi'
+import { getNotifications, getUnreadNotificationsCount, markAllNotificationsAsRead, markNotificationAsRead } from './api/notificationsApi'
+import { createCourierReview, createRestaurantReview, getMyReviews } from './api/reviewsApi'
+import { getConversationMessages, getMyConversations, getOrCreateOrderConversation, markConversationAsRead, sendMessage } from './api/communicationApi'
+import { createPayment, getPaymentByOrder } from './api/paymentsApi'
+import { createCustomerProfile, getCustomerAddresses, getCustomerProfile } from './api/customersApi'
+import { useApp } from './context/AppContext'
+import type {
+  AdminDashboardStats,
+  AdminDeliveryProblem,
+  AppNotification,
+  AppReview,
+  Conversation,
+  ConversationMessage,
+  FrontRole,
+  Order,
+  OrderStatus,
+  PaymentInfo,
+  PaymentMethod,
+  RegisterRequest,
+  Restaurant,
+} from './types'
+import './app.css'
+
+const roleHomePath: Record<FrontRole, string> = {
+  customer: '/customer/restaurants',
+  manager: '/manager/dashboard',
+  courier: '/courier/dashboard',
+  admin: '/admin/dashboard',
+}
+
+const roleLabel: Record<FrontRole, string> = {
+  customer: 'РљРѕСЂРёСЃС‚СѓРІР°С‡',
+  manager: 'РњРµРЅРµРґР¶РµСЂ',
+  courier: 'РљСѓСЂКјС”СЂ',
+  admin: 'РђРґРјС–РЅ',
+}
+
+const orderStatusLabel: Record<OrderStatus, string> = {
+  CREATED: 'РЎС‚РІРѕСЂРµРЅРѕ',
+  ACCEPTED_BY_RESTAURANT: 'РџСЂРёР№РЅСЏС‚Рѕ СЂРµСЃС‚РѕСЂР°РЅРѕРј',
+  REJECTED_BY_RESTAURANT: 'Р’С–РґС…РёР»РµРЅРѕ СЂРµСЃС‚РѕСЂР°РЅРѕРј',
+  PREPARING: 'Р“РѕС‚СѓС”С‚СЊСЃСЏ',
+  READY_FOR_PICKUP: 'Р“РѕС‚РѕРІРµ РґРѕ РІРёРґР°С‡С–',
+  ASSIGNED_TO_COURIER: 'РџСЂРёР·РЅР°С‡РµРЅРѕ РєСѓСЂКјС”СЂР°',
+  PICKED_UP: 'Р—Р°Р±СЂР°РЅРѕ РєСѓСЂКјС”СЂРѕРј',
+  DELIVERING: 'Р’ РґРѕСЂРѕР·С–',
+  DELIVERED: 'Р”РѕСЃС‚Р°РІР»РµРЅРѕ',
+  CANCELLED: 'РЎРєР°СЃРѕРІР°РЅРѕ',
+  PROBLEM: 'РџСЂРѕР±Р»РµРјР°',
+}
+
+const RESTAURANT_IMAGE_FALLBACK =
+  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="900" height="500"><rect width="100%" height="100%" fill="%23e7ece8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%23607168" font-family="Arial" font-size="32">LocalEats</text></svg>'
+
+const DISH_IMAGE_FALLBACK =
+  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="700" height="420"><rect width="100%" height="100%" fill="%23eef2ee"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%23607168" font-family="Arial" font-size="26">РЎС‚СЂР°РІР°</text></svg>'
+
+function applyImageFallback(event: SyntheticEvent<HTMLImageElement>, fallback: string): void {
+  const element = event.currentTarget
+  if (element.src !== fallback) {
+    element.src = fallback
+  }
+}
+
+function AppShell() {
+  const navigate = useNavigate()
+  const {
+    authStatus,
+    user,
+    isGuest,
+    allowedFrontRoles,
+    activeFrontRole,
+    setActiveFrontRole,
+    logout,
+    cartCount,
+  } = useApp()
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated') {
+      navigate('/auth', { replace: true })
+      return
+    }
+
+    if (!window.location.pathname.startsWith(`/${activeFrontRole}/`)) {
+      navigate(roleHomePath[activeFrontRole], { replace: true })
+    }
+  }, [activeFrontRole, authStatus, navigate])
+
+  if (authStatus === 'loading') {
+    return <LoadingBox text="РџРµСЂРµРІС–СЂСЏС”РјРѕ СЃРµСЃС–СЋ..." />
+  }
+
+  return (
+    <div className="app">
+      <header className="navbar">
+        <div className="container nav-inner">
+          <button className="brand" type="button" onClick={() => navigate(roleHomePath[activeFrontRole])}>
+            <span className="brand-mark">LE</span>
+            <span>LocalEats</span>
+          </button>
+
+          <nav className="nav-actions" aria-label="Р“РѕР»РѕРІРЅР° РЅР°РІС–РіР°С†С–СЏ">
+            {activeFrontRole === 'customer' ? (
+              <>
+                <NavLink to="/customer/restaurants" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                  Р РµСЃС‚РѕСЂР°РЅРё
+                </NavLink>
+                <NavLink to="/customer/cart" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                  РљРѕС€РёРє
+                </NavLink>
+                {!isGuest ? (
+                  <>
+                    <NavLink to="/customer/checkout" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                      РћС„РѕСЂРјР»РµРЅРЅСЏ
+                    </NavLink>
+                    <NavLink to="/customer/status" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                      РЎС‚Р°С‚СѓСЃ
+                    </NavLink>
+                    <NavLink to="/customer/profile" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                      РџСЂРѕС„С–Р»СЊ
+                    </NavLink>
+                    <NavLink to="/customer/notifications" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                      РџРѕРІС–РґРѕРјР»РµРЅРЅСЏ
+                    </NavLink>
+                    <NavLink to="/customer/reviews" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                      Р’С–РґРіСѓРєРё
+                    </NavLink>
+                    <NavLink to="/customer/messages" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                      Р§Р°С‚
+                    </NavLink>
+                    <NavLink to="/customer/payments" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                      РџР»Р°С‚РµР¶С–
+                    </NavLink>
+                  </>
+                ) : null}
+                <Link to="/customer/cart" className="cart-pill">
+                  Кошик: {cartCount}
+                </Link>
+              </>
+            ) : null}
+
+            {activeFrontRole === 'manager' ? (
+              <NavLink to="/manager/dashboard" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                РљР°Р±С–РЅРµС‚ СЂРµСЃС‚РѕСЂР°РЅСѓ
+              </NavLink>
+            ) : null}
+
+            {activeFrontRole === 'courier' ? (
+              <NavLink to="/courier/dashboard" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                РљР°Р±С–РЅРµС‚ РєСѓСЂКјС”СЂР°
+              </NavLink>
+            ) : null}
+
+            {activeFrontRole === 'admin' ? (
+              <NavLink to="/admin/dashboard" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                РђРґРјС–РЅ-РїР°РЅРµР»СЊ
+              </NavLink>
+            ) : null}
+          </nav>
+        </div>
+
+        <div className="container role-switcher role-switcher-row">
+          {allowedFrontRoles.map((role) => (
+            <button
+              key={role}
+              type="button"
+              className={`tab ${activeFrontRole === role ? 'active' : ''}`}
+              onClick={() => {
+                setActiveFrontRole(role)
+                navigate(roleHomePath[role])
+              }}
+            >
+              {roleLabel[role]}
+            </button>
+          ))}
+          <span className="user-chip">{isGuest ? 'Р“С–СЃС‚СЊ' : user?.email ?? user?.phone ?? 'РљРѕСЂРёСЃС‚СѓРІР°С‡'}</span>
+          <button type="button" className="ghost-button" onClick={() => void logout()}>
+            {isGuest ? 'РЈРІС–Р№С‚Рё' : 'Р’РёР№С‚Рё'}
+          </button>
+        </div>
+      </header>
+
+      <Routes>
+        <Route path="/" element={<Navigate to={roleHomePath[activeFrontRole]} replace />} />
+
+        <Route path="/customer/restaurants" element={<RoleGate role="customer"><RestaurantsPage /></RoleGate>} />
+        <Route path="/customer/restaurants/:id" element={<RoleGate role="customer"><RestaurantMenuPage /></RoleGate>} />
+        <Route path="/customer/cart" element={<RoleGate role="customer"><CustomerCartPage /></RoleGate>} />
+        <Route path="/customer/checkout" element={<RoleGate role="customer"><CheckoutPage /></RoleGate>} />
+        <Route path="/customer/status" element={<RoleGate role="customer"><StatusPage /></RoleGate>} />
+        <Route path="/customer/profile" element={<RoleGate role="customer"><ProfilePage /></RoleGate>} />
+        <Route path="/customer/notifications" element={<RoleGate role="customer"><NotificationsPage /></RoleGate>} />
+        <Route path="/customer/reviews" element={<RoleGate role="customer"><ReviewsPage /></RoleGate>} />
+        <Route path="/customer/messages" element={<RoleGate role="customer"><MessagesPage /></RoleGate>} />
+        <Route path="/customer/payments" element={<RoleGate role="customer"><PaymentsPage /></RoleGate>} />
+
+        <Route path="/manager/dashboard" element={<RoleGate role="manager"><ManagerDashboardPage /></RoleGate>} />
+        <Route path="/courier/dashboard" element={<RoleGate role="courier"><CourierDashboardPage /></RoleGate>} />
+        <Route path="/admin/dashboard" element={<RoleGate role="admin"><AdminDashboardPage /></RoleGate>} />
+
+        <Route path="*" element={<Navigate to={roleHomePath[activeFrontRole]} replace />} />
+      </Routes>
+    </div>
+  )
+}
+
+function RoleGate({ role, children }: { role: FrontRole; children: ReactNode }) {
+  const { allowedFrontRoles, authStatus } = useApp()
+
+  if (authStatus !== 'authenticated') {
+    return <Navigate to="/auth" replace />
+  }
+
+  if (!allowedFrontRoles.includes(role)) {
+    return <Navigate to={roleHomePath[allowedFrontRoles[0] ?? 'customer']} replace />
+  }
+
+  return <>{children}</>
+}
+
+function AuthPage() {
+  const navigate = useNavigate()
+  const { authStatus, login, register, continueAsGuest, authError, clearAuthError } = useApp()
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login')
+  const [identifier, setIdentifier] = useState('')
+  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
+  const [password, setPassword] = useState('')
+  const [pending, setPending] = useState(false)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [localError, setLocalError] = useState<string | null>(null)
+  const [resetUserId, setResetUserId] = useState('')
+  const [resetNewPassword, setResetNewPassword] = useState('')
+
+  useEffect(() => {
+    clearAuthError()
+  }, [mode, clearAuthError])
+
+  const switchMode = (nextMode: 'login' | 'register' | 'forgot') => {
+    setMode(nextMode)
+    setIdentifier('')
+    setEmail('')
+    setPhone('')
+    setPassword('')
+    setResetUserId('')
+    setResetNewPassword('')
+    setSuccessMessage(null)
+    setLocalError(null)
+    clearAuthError()
+  }
+
+  useEffect(() => {
+    if (authStatus === 'authenticated') {
+      navigate('/', { replace: true })
+    }
+  }, [authStatus, navigate])
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setSuccessMessage(null)
+    setLocalError(null)
+    setPending(true)
+
+    try {
+      if (mode === 'login') {
+        if (!identifier.trim()) {
+          setLocalError('Р’РІРµРґС–С‚СЊ email Р°Р±Рѕ С‚РµР»РµС„РѕРЅ.')
+          return
+        }
+
+        if (!password.trim()) {
+          setLocalError('Р’РІРµРґС–С‚СЊ РїР°СЂРѕР»СЊ.')
+          return
+        }
+
+        await login({
+          identifier: identifier.trim(),
+          password,
+          deviceName: 'LocalEats Frontend',
+        })
+        navigate('/', { replace: true })
+        return
+      }
+
+      if (mode === 'register') {
+        if (!email.trim() && !phone.trim()) {
+          setLocalError('Р’РєР°Р¶С–С‚СЊ email Р°Р±Рѕ С‚РµР»РµС„РѕРЅ РґР»СЏ СЂРµС”СЃС‚СЂР°С†С–С—.')
+          return
+        }
+
+        if (!password.trim()) {
+          setLocalError('Р’РІРµРґС–С‚СЊ РїР°СЂРѕР»СЊ РґР»СЏ СЂРµС”СЃС‚СЂР°С†С–С—.')
+          return
+        }
+
+        if (password.length < 8) {
+          setLocalError('РџР°СЂРѕР»СЊ РјР°С” РјС–СЃС‚РёС‚Рё С‰РѕРЅР°Р№РјРµРЅС€Рµ 8 СЃРёРјРІРѕР»С–РІ.')
+          return
+        }
+
+        const payload: RegisterRequest = { password }
+        if (email.trim()) payload.email = email.trim()
+        if (phone.trim()) payload.phone = phone.trim()
+
+        await register(payload)
+        setSuccessMessage('РђРєР°СѓРЅС‚ СѓСЃРїС–С€РЅРѕ СЃС‚РІРѕСЂРµРЅРѕ. РўРµРїРµСЂ СѓРІС–Р№РґС–С‚СЊ Сѓ СЃРёСЃС‚РµРјСѓ.')
+        setIdentifier(payload.email ?? payload.phone ?? '')
+        setMode('login')
+        setPassword('')
+        return
+      }
+
+      if (!identifier.trim()) {
+        setLocalError('Р’РєР°Р¶С–С‚СЊ email Р°Р±Рѕ С‚РµР»РµС„РѕРЅ РґР»СЏ РІС–РґРЅРѕРІР»РµРЅРЅСЏ РїР°СЂРѕР»СЏ.')
+        return
+      }
+
+      await requestPasswordReset({ identifier: identifier.trim() })
+
+      if (!resetUserId.trim() || !resetNewPassword.trim()) {
+        setSuccessMessage('Р—Р°РїРёС‚ РїСЂРёР№РЅСЏС‚Рѕ. Р’РІРµРґС–С‚СЊ userId С– РЅРѕРІРёР№ РїР°СЂРѕР»СЊ, С‰РѕР± Р·Р°РІРµСЂС€РёС‚Рё РІС–РґРЅРѕРІР»РµРЅРЅСЏ.')
+        return
+      }
+
+      await confirmPasswordReset({
+        userId: resetUserId.trim(),
+        newPassword: resetNewPassword,
+      })
+
+      setSuccessMessage('РџР°СЂРѕР»СЊ СѓСЃРїС–С€РЅРѕ Р·РјС–РЅРµРЅРѕ. РўРµРїРµСЂ СѓРІС–Р№РґС–С‚СЊ Р· РЅРѕРІРёРј РїР°СЂРѕР»РµРј.')
+      setMode('login')
+      setPassword('')
+      setResetNewPassword('')
+      setResetUserId('')
+    } catch {
+      // authError handled in AppContext / http layer
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <main className="auth-page">
+      <section className="panel auth-card">
+        <h1>LocalEats</h1>
+        <p>РЈРІС–Р№РґС–С‚СЊ, Р·Р°СЂРµС”СЃС‚СЂСѓР№С‚РµСЃСЊ Р°Р±Рѕ РІС–РґРЅРѕРІС–С‚СЊ РїР°СЂРѕР»СЊ.</p>
+
+        <div className="category-tabs">
+          <button type="button" className={`tab ${mode === 'login' ? 'active' : ''}`} onClick={() => switchMode('login')}>
+            Р’С…С–Рґ
+          </button>
+          <button type="button" className={`tab ${mode === 'register' ? 'active' : ''}`} onClick={() => switchMode('register')}>
+            Р РµС”СЃС‚СЂР°С†С–СЏ
+          </button>
+        </div>
+
+        <form className="form-grid" noValidate onSubmit={(event) => void onSubmit(event)}>
+          {mode !== 'register' ? (
+            <label className="form-group">
+              <span>Email Р°Р±Рѕ С‚РµР»РµС„РѕРЅ</span>
+              <input className="field" value={identifier} onChange={(event) => setIdentifier(event.target.value)} />
+            </label>
+          ) : (
+            <>
+              <label className="form-group">
+                <span>Email (РЅРµРѕР±РѕРІКјСЏР·РєРѕРІРѕ)</span>
+                <input className="field" type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+              </label>
+              <label className="form-group">
+                <span>РўРµР»РµС„РѕРЅ (РЅРµРѕР±РѕРІКјСЏР·РєРѕРІРѕ)</span>
+                <input className="field" value={phone} onChange={(event) => setPhone(event.target.value)} />
+              </label>
+            </>
+          )}
+
+          {mode === 'forgot' ? (
+            <>
+              <label className="form-group">
+                <span>User ID (РґР»СЏ РїС–РґС‚РІРµСЂРґР¶РµРЅРЅСЏ)</span>
+                <input className="field" value={resetUserId} onChange={(event) => setResetUserId(event.target.value)} placeholder="UUID РєРѕСЂРёСЃС‚СѓРІР°С‡Р°" />
+              </label>
+              <label className="form-group">
+                <span>РќРѕРІРёР№ РїР°СЂРѕР»СЊ</span>
+                <input className="field" type="password" value={resetNewPassword} onChange={(event) => setResetNewPassword(event.target.value)} minLength={8} />
+              </label>
+            </>
+          ) : (
+            <>
+              <label className="form-group">
+                <span>РџР°СЂРѕР»СЊ</span>
+                <input
+                  className="field"
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  minLength={mode === 'register' ? 8 : undefined}
+                />
+              </label>
+            </>
+          )}
+
+          {successMessage ? <InlineSuccess text={successMessage} /> : null}
+          {localError ? <InlineError text={localError} /> : null}
+          {authError ? <InlineError text={authError} /> : null}
+
+          <button className="primary-button" type="submit" disabled={pending}>
+            {pending
+              ? 'Р—Р°С‡РµРєР°Р№С‚Рµ...'
+              : mode === 'login'
+                ? 'РЈРІС–Р№С‚Рё'
+                : mode === 'register'
+                  ? 'РЎС‚РІРѕСЂРёС‚Рё Р°РєР°СѓРЅС‚'
+                  : 'Р—РјС–РЅРёС‚Рё РїР°СЂРѕР»СЊ'}
+          </button>
+        </form>
+
+        <div className="auth-actions-row">
+          <button
+            type="button"
+            className="secondary-button auth-action-left"
+            onClick={() => {
+              continueAsGuest()
+              navigate('/', { replace: true })
+            }}
+          >
+            РџСЂРѕРґРѕРІР¶РёС‚Рё СЏРє РіС–СЃС‚СЊ
+          </button>
+
+          {mode === 'login' ? (
+            <button type="button" className="secondary-button auth-action-right" onClick={() => switchMode('forgot')}>
+              Р—Р°Р±СѓР»Рё РїР°СЂРѕР»СЊ?
+            </button>
+          ) : null}
+
+          {mode === 'forgot' ? (
+            <button type="button" className="secondary-button auth-action-right" onClick={() => switchMode('login')}>
+              РќР°Р·Р°Рґ РґРѕ РІС…РѕРґСѓ
+            </button>
+          ) : null}
+        </div>
+      </section>
+    </main>
+  )
+}
+
+function RestaurantsPage() {
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([])
+  const [source, setSource] = useState<'api' | 'fallback' | null>(null)
+  const [query, setQuery] = useState('')
+  const [cuisine, setCuisine] = useState('РЈСЃС– РєСѓС…РЅС–')
+  const [rating, setRating] = useState('Р‘СѓРґСЊ-СЏРєРёР№')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+
+    const load = async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const response = await getRestaurants()
+        if (!active) return
+        setRestaurants(response.data)
+        setSource(response.source)
+      } catch (loadError) {
+        if (!active) return
+        setError(loadError instanceof Error ? loadError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ Р·Р°РІР°РЅС‚Р°Р¶РёС‚Рё СЂРµСЃС‚РѕСЂР°РЅРё.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    void load()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const filtered = restaurants.filter((restaurant) => {
+    const byQuery =
+      restaurant.name.toLowerCase().includes(query.toLowerCase()) ||
+      restaurant.cuisine.toLowerCase().includes(query.toLowerCase())
+    const byCuisine = cuisine === 'РЈСЃС– РєСѓС…РЅС–' || restaurant.cuisine === cuisine
+    const byRating = rating === 'Р‘СѓРґСЊ-СЏРєРёР№' || restaurant.rating >= Number(rating)
+    return byQuery && byCuisine && byRating
+  })
+
+  return (
+    <main className="page">
+      <section className="hero">
+        <div className="container hero-grid">
+          <div className="hero-copy">
+            <span className="eyebrow">РљР°С‚Р°Р»РѕРі СЂРµСЃС‚РѕСЂР°РЅС–РІ</span>
+            <h1>Р—Р°РјРѕРІР»СЏР№ С—Р¶Сѓ РѕРЅР»Р°Р№РЅ С‚Р° РІС–РґСЃС‚РµР¶СѓР№ СЃС‚Р°С‚СѓСЃ РІ СЂРµР°Р»СЊРЅРѕРјСѓ С‡Р°СЃС–</h1>
+            <p className="lead">Р—Р°РјРѕРІР»СЏР№ С—Р¶Сѓ РѕРЅР»Р°Р№РЅ, РІС–РґСЃС‚РµР¶СѓР№ СЃС‚Р°С‚СѓСЃ С– РєРµСЂСѓР№ Р·Р°РјРѕРІР»РµРЅРЅСЏРјРё РІ РѕРґРЅРѕРјСѓ СЃРµСЂРІС–СЃС–.</p>
+            <div className="hero-stats">
+              <div className="stat">
+                <strong>{restaurants.length}</strong>
+                <span>СЂРµСЃС‚РѕСЂР°РЅС–РІ Сѓ РєР°С‚Р°Р»РѕР·С–</span>
+              </div>
+              <div className="stat">
+                <strong>2 c</strong>
+                <span>С†С–Р»СЊРѕРІРёР№ С‡Р°СЃ РІС–РґРїРѕРІС–РґС–</span>
+              </div>
+              <div className="stat">
+                <strong>Р РѕР»С–</strong>
+                <span>РіРЅСѓС‡РєРёР№ РґРѕСЃС‚СѓРї</span>
+              </div>
+            </div>
+          </div>
+          <div className="hero-visual">
+            <span className="tag">РљР»С–С”РЅС‚ в†’ Р РµСЃС‚РѕСЂР°РЅ в†’ РљСѓСЂКјС”СЂ в†’ РђРґРјС–РЅ</span>
+            <div className="delivery-card">
+              <p>Р’С…С–Рґ, СЂРµС”СЃС‚СЂР°С†С–СЏ С‚Р° Р±РµР·РїРµС‡РЅР° Р°РІС‚РѕСЂРёР·Р°С†С–СЏ РІР¶Рµ РїСЂР°С†СЋСЋС‚СЊ.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="container">
+        <div className="section-head">
+          <div>
+            <h2>Р РµСЃС‚РѕСЂР°РЅРё</h2>
+            <p>РџРѕС€СѓРє С– РІРёР±С–СЂ РјРµРЅСЋ.</p>
+          </div>
+          {source ? <SourceBadge source={source} /> : null}
+        </div>
+
+        {loading ? <LoadingBox text="Р—Р°РІР°РЅС‚Р°Р¶СѓС”РјРѕ СЂРµСЃС‚РѕСЂР°РЅРё..." /> : null}
+        {error ? <ErrorBox text={error} /> : null}
+
+        {!loading && !error ? (
+          <>
+            <div className="toolbar">
+              <input
+                className="field"
+                placeholder="РџРѕС€СѓРє СЂРµСЃС‚РѕСЂР°РЅСѓ Р°Р±Рѕ РєСѓС…РЅС–"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              <select className="field" value={cuisine} onChange={(event) => setCuisine(event.target.value)}>
+                <option>РЈСЃС– РєСѓС…РЅС–</option>
+                {[...new Set(restaurants.map((item) => item.cuisine))].map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+              <select className="field" value={rating} onChange={(event) => setRating(event.target.value)}>
+                <option>Р‘СѓРґСЊ-СЏРєРёР№</option>
+                <option value="4.5">4.5+</option>
+                <option value="4.7">4.7+</option>
+                <option value="4.8">4.8+</option>
+              </select>
+            </div>
+
+            {filtered.length === 0 ? (
+              <EmptyBox text="Р—Р° РІР°С€РёРјРё С„С–Р»СЊС‚СЂР°РјРё РЅС–С‡РѕРіРѕ РЅРµ Р·РЅР°Р№РґРµРЅРѕ." />
+            ) : (
+              <div className="grid restaurant-grid">
+                {filtered.map((restaurant) => (
+                  <Link key={restaurant.id} className="restaurant-card" to={`/customer/restaurants/${restaurant.id}`}>
+                    <img
+                      className="card-image"
+                      src={restaurant.image}
+                      alt={restaurant.name}
+                      onError={(event) => applyImageFallback(event, RESTAURANT_IMAGE_FALLBACK)}
+                    />
+                    <div className="card-body">
+                      <div className="restaurant-meta">
+                        <h3>{restaurant.name}</h3>
+                        <span className="tag">в… {restaurant.rating}</span>
+                      </div>
+                      <p>
+                        {restaurant.cuisine} В· {restaurant.deliveryTime} В· {restaurant.priceTier}
+                      </p>
+                      <div className="tag-row">
+                        {restaurant.tags.map((tag) => (
+                          <span key={tag} className="tag">
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </>
+        ) : null}
+      </section>
+    </main>
+  )
+}
+
+function RestaurantMenuPage() {
+  const { id } = useParams()
+  const { addToCart } = useApp()
+  const [restaurant, setRestaurant] = useState<Restaurant | null>(null)
+  const [menu, setMenu] = useState<any[]>([])
+  const [category, setCategory] = useState('Усі')
+  const [addedDishId, setAddedDishId] = useState<string | null>(null)
+  const [source, setSource] = useState<'api' | 'fallback' | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    const load = async () => {
+      if (!id) {
+        setError('Невірний ідентифікатор ресторану.')
+        setLoading(false)
+        return
+      }
+
+      setLoading(true)
+      setError(null)
+      try {
+        const [restaurantsResult, menuResult] = await Promise.all([getRestaurants(), getRestaurantMenu(id)])
+        if (!active) return
+        setRestaurant(restaurantsResult.data.find((item) => item.id === id) ?? null)
+        setMenu(menuResult.data)
+        setSource(menuResult.source === 'api' && restaurantsResult.source === 'api' ? 'api' : 'fallback')
+      } catch (loadError) {
+        if (!active) return
+        setError(loadError instanceof Error ? loadError.message : 'Не вдалося завантажити меню.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    void load()
+    return () => {
+      active = false
+    }
+  }, [id])
+
+  const categories = ['Усі', ...new Set(menu.map((item) => item.category))]
+  const visible = category === 'Усі' ? menu : menu.filter((item) => item.category === category)
+
+  if (loading) return <LoadingBox text="Завантажуємо меню..." />
+  if (error) return <ErrorBox text={error} />
+  if (!restaurant) return <EmptyBox text="Ресторан не знайдено" />
+
+  return (
+    <main className="page container">
+      <section className="restaurant-top">
+        <div className="restaurant-banner" style={{ '--restaurant-image': `url(${restaurant.image})` } as CSSProperties}>
+          <span className="eyebrow">{restaurant.cuisine}</span>
+          <h1>{restaurant.name}</h1>
+          <p>★ {restaurant.rating} · {restaurant.deliveryTime} · доставка від 49 грн</p>
+        </div>
+
+        <aside className="panel">
+          <h2>Інформація</h2>
+          {source ? <SourceBadge source={source} /> : null}
+          <div className="summary-row"><span>Мін. замовлення</span><strong>150 грн</strong></div>
+          <div className="summary-row"><span>Доставка</span><strong>49 грн</strong></div>
+          <div className="summary-row"><span>Час роботи</span><strong>09:00-22:00</strong></div>
+        </aside>
+      </section>
+
+      <div className="category-tabs">
+        {categories.map((item) => (
+          <button key={item} type="button" className={`tab ${item === category ? 'active' : ''}`} onClick={() => setCategory(item)}>
+            {item}
+          </button>
+        ))}
+      </div>
+
+      {addedDishId ? <InlineSuccess text="Додано в кошик." /> : null}
+
+      {visible.length === 0 ? (
+        <EmptyBox text="У цьому ресторані поки немає страв." />
+      ) : (
+        <section className="grid dish-grid">
+          {visible.map((dish) => (
+            <article key={dish.id} className="dish-card">
+              <img src={dish.image} alt={dish.name} onError={(event) => applyImageFallback(event, DISH_IMAGE_FALLBACK)} />
+              <div className="dish-info">
+                <div>
+                  <h3>{dish.name}</h3>
+                  <p>{dish.description}</p>
+                </div>
+                <div className="dish-meta">
+                  <span className="price">{dish.price} грн</span>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => {
+                      addToCart({ ...dish })
+                      setAddedDishId(dish.id)
+                      setTimeout(() => setAddedDishId((current) => (current === dish.id ? null : current)), 1200)
+                    }}
+                  >
+                    {addedDishId === dish.id ? 'Додано в кошик' : 'Додати'}
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
+    </main>
+  )
+}
+
+function CustomerCartPage() {
+  const { cart, cartSubtotal, changeCartQty, removeFromCart } = useApp()
+
+  return (
+    <main className="page container">
+      <div className="section-head">
+        <div>
+          <h2>РљРѕС€РёРє</h2>
+          <p>РџРµСЂРµРґ РѕС„РѕСЂРјР»РµРЅРЅСЏРј РїРµСЂРµРІС–СЂС‚Рµ СЃРєР»Р°Рґ С– РєС–Р»СЊРєС–СЃС‚СЊ.</p>
+        </div>
+      </div>
+
+      <section className="cart-layout">
+        <div className="cart-list">
+          {cart.length === 0 ? (
+            <EmptyBox text="РљРѕС€РёРє РїРѕСЂРѕР¶РЅС–Р№" />
+          ) : (
+            cart.map((item) => (
+              <article key={item.id} className="cart-item">
+                <img src={item.image} alt={item.name} onError={(event) => applyImageFallback(event, DISH_IMAGE_FALLBACK)} />
+                <div>
+                  <h3>{item.name}</h3>
+                  <p>{item.price} РіСЂРЅ Р·Р° РїРѕСЂС†С–СЋ</p>
+                  <div className="qty">
+                    <button type="button" onClick={() => changeCartQty(item.id, -1)}>
+                      -
+                    </button>
+                    <strong>{item.qty}</strong>
+                    <button type="button" onClick={() => changeCartQty(item.id, 1)}>
+                      +
+                    </button>
+                  </div>
+                  <button type="button" className="ghost-button cart-remove" onClick={() => removeFromCart(item.id)}>
+                    Видалити
+                  </button>
+                </div>
+                <strong className="price">{item.qty * item.price} РіСЂРЅ</strong>
+              </article>
+            ))
+          )}
+        </div>
+
+        <OrderSummary subtotal={cartSubtotal} cta="РџРµСЂРµР№С‚Рё РґРѕ РѕС„РѕСЂРјР»РµРЅРЅСЏ" linkTo="/customer/checkout" />
+      </section>
+    </main>
+  )
+}
+
+function OrderSummary({ subtotal, cta, linkTo }: { subtotal: number; cta: string; linkTo: string }) {
+  const delivery = subtotal > 0 ? 49 : 0
+  const service = subtotal > 0 ? 19 : 0
+  const total = subtotal + delivery + service
+
+  return (
+    <aside className="panel">
+      <h2>РџС–РґСЃСѓРјРѕРє</h2>
+      <div className="summary-row">
+        <span>РЎС‚СЂР°РІРё</span>
+        <strong>{subtotal} РіСЂРЅ</strong>
+      </div>
+      <div className="summary-row">
+        <span>Р”РѕСЃС‚Р°РІРєР°</span>
+        <strong>{delivery} РіСЂРЅ</strong>
+      </div>
+      <div className="summary-row">
+        <span>РЎРµСЂРІС–СЃ</span>
+        <strong>{service} РіСЂРЅ</strong>
+      </div>
+      <div className="summary-row total">
+        <span>Р Р°Р·РѕРј</span>
+        <span>{total} РіСЂРЅ</span>
+      </div>
+      <Link className={`primary-button link-button ${total === 0 ? 'disabled' : ''}`} to={linkTo}>
+        {cta}
+      </Link>
+    </aside>
+  )
+}
+
+function CheckoutPage() {
+  const navigate = useNavigate()
+  const { cart, cartSubtotal, clearCart, user, isGuest } = useApp()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [source, setSource] = useState<'api' | 'fallback' | null>(null)
+  const [form, setForm] = useState({
+    customerName: '',
+    customerPhone: user?.phone ?? '',
+    address: '',
+    customerAddressId: '',
+    paymentMethod: 'CARD_ONLINE' as PaymentMethod,
+  })
+
+  useEffect(() => {
+    let active = true
+
+    const bootstrap = async () => {
+      try {
+        const profile = await getCustomerProfile()
+        if (!active) return
+        setForm((prev) => ({
+          ...prev,
+          customerName: profile.displayName ?? '',
+        }))
+      } catch {
+        try {
+          await createCustomerProfile()
+        } catch {
+          // ignore if already exists or forbidden
+        }
+      }
+
+      try {
+        const addresses = await getCustomerAddresses()
+        if (!active) return
+        const defaultAddress = addresses.find((item) => item.isDefault) ?? addresses[0]
+        if (defaultAddress) {
+          setForm((prev) => ({
+            ...prev,
+            address: `${defaultAddress.city}, ${defaultAddress.street} ${defaultAddress.building}`,
+            customerAddressId: defaultAddress.id,
+          }))
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    void bootstrap()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const submitOrder = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (cart.length === 0) {
+      return
+    }
+
+    setLoading(true)
+    setError(null)
+    try {
+      const groupedByRestaurant = cart.reduce<Record<string, typeof cart>>((acc, item) => {
+        if (!acc[item.restaurantId]) acc[item.restaurantId] = []
+        acc[item.restaurantId].push(item)
+        return acc
+      }, {})
+
+      let overallSource: 'api' | 'fallback' = 'api'
+      for (const [restaurantId, items] of Object.entries(groupedByRestaurant)) {
+        const response = await createOrder({
+          restaurantId,
+          paymentMethod: form.paymentMethod,
+          customerAddressId: form.customerAddressId || undefined,
+          deliveryAddressText: form.address,
+          customerComment: '',
+          items: items.map((item) => ({
+            menuItemId: item.id,
+            quantity: item.qty,
+          })),
+        })
+
+        if (response.source === 'fallback') {
+          overallSource = 'fallback'
+        }
+      }
+
+      setSource(overallSource)
+      clearCart()
+      navigate('/customer/status')
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ РѕС„РѕСЂРјРёС‚Рё Р·Р°РјРѕРІР»РµРЅРЅСЏ.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (isGuest) {
+    return (
+      <main className="page container">
+        <div className="section-head">
+          <div>
+            <h2>РћС„РѕСЂРјР»РµРЅРЅСЏ Р·Р°РјРѕРІР»РµРЅРЅСЏ</h2>
+            <p>Р”Р»СЏ СЃС‚РІРѕСЂРµРЅРЅСЏ Р·Р°РјРѕРІР»РµРЅРЅСЏ РїРѕС‚СЂС–Р±РµРЅ РІС…С–Рґ Р°Р±Рѕ СЂРµС”СЃС‚СЂР°С†С–СЏ.</p>
+          </div>
+        </div>
+        <div className="panel form-grid">
+          <div className="empty-note">Р“С–СЃС‚СЊ РјРѕР¶Рµ РїРµСЂРµРіР»СЏРґР°С‚Рё РјРµРЅСЋ С– РґРѕРґР°РІР°С‚Рё РІ РєРѕС€РёРє, Р°Р»Рµ РЅРµ РѕС„РѕСЂРјР»СЋРІР°С‚Рё Р·Р°РјРѕРІР»РµРЅРЅСЏ.</div>
+          <button className="primary-button" type="button" onClick={() => navigate('/auth')}>
+            РЈРІС–Р№С‚Рё Р°Р±Рѕ Р·Р°СЂРµС”СЃС‚СЂСѓРІР°С‚РёСЃСЏ
+          </button>
+        </div>
+      </main>
+    )
+  }
+
+  return (
+    <main className="page container">
+      <div className="section-head">
+        <div>
+          <h2>РћС„РѕСЂРјР»РµРЅРЅСЏ Р·Р°РјРѕРІР»РµРЅРЅСЏ</h2>
+          <p>РџРµСЂРµРІС–СЂС‚Рµ РґР°РЅС– РїРµСЂРµРґ РїС–РґС‚РІРµСЂРґР¶РµРЅРЅСЏРј Р·Р°РјРѕРІР»РµРЅРЅСЏ.</p>
+        </div>
+        {source ? <SourceBadge source={source} /> : null}
+      </div>
+
+      <section className="checkout-layout">
+        <form className="panel form-grid" onSubmit={(event) => void submitOrder(event)}>
+          <label className="form-group">
+            <span>Р†РјКјСЏ</span>
+            <input
+              className="field"
+              value={form.customerName}
+              onChange={(event) => setForm((prev) => ({ ...prev, customerName: event.target.value }))}
+              required
+            />
+          </label>
+          <label className="form-group">
+            <span>РўРµР»РµС„РѕРЅ</span>
+            <input
+              className="field"
+              value={form.customerPhone}
+              onChange={(event) => setForm((prev) => ({ ...prev, customerPhone: event.target.value }))}
+              required
+            />
+          </label>
+          <label className="form-group">
+            <span>РђРґСЂРµСЃР° РґРѕСЃС‚Р°РІРєРё</span>
+            <input
+              className="field"
+              value={form.address}
+              onChange={(event) =>
+                setForm((prev) => ({ ...prev, address: event.target.value, customerAddressId: '' }))
+              }
+              required
+            />
+          </label>
+
+          <div className="form-group">
+            <span>РћРїР»Р°С‚Р°</span>
+            <div className="payment-options">
+              <label className="payment-option">
+                <input
+                  type="radio"
+                  name="payment"
+                  checked={form.paymentMethod === 'CARD_ONLINE'}
+                  onChange={() => setForm((prev) => ({ ...prev, paymentMethod: 'CARD_ONLINE' }))}
+                />
+                РљР°СЂС‚РєРѕСЋ РѕРЅР»Р°Р№РЅ
+              </label>
+              <label className="payment-option">
+                <input
+                  type="radio"
+                  name="payment"
+                  checked={form.paymentMethod === 'CASH_ON_DELIVERY'}
+                  onChange={() => setForm((prev) => ({ ...prev, paymentMethod: 'CASH_ON_DELIVERY' }))}
+                />
+                Р“РѕС‚С–РІРєРѕСЋ РєСѓСЂКјС”СЂСѓ
+              </label>
+            </div>
+          </div>
+
+          {error ? <InlineError text={error} /> : null}
+
+          <button className="primary-button" type="submit" disabled={loading || cart.length === 0}>
+            {loading ? 'РћС„РѕСЂРјР»СЋС”РјРѕ...' : 'Р—Р°РјРѕРІРёС‚Рё'}
+          </button>
+        </form>
+
+        <OrderSummary subtotal={cartSubtotal} cta="РџРµСЂРµРІС–СЂРёС‚Рё РєРѕС€РёРє" linkTo="/customer/cart" />
+      </section>
+    </main>
+  )
+}
+
+function StatusPage() {
+  const [orders, setOrders] = useState<Order[]>([])
+  const [source, setSource] = useState<'api' | 'fallback' | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+
+    const load = async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const response = await getOrdersMe()
+        if (!active) return
+        setOrders(response.data)
+        setSource(response.source)
+      } catch (loadError) {
+        if (!active) return
+        setError(loadError instanceof Error ? loadError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ Р·Р°РІР°РЅС‚Р°Р¶РёС‚Рё СЃС‚Р°С‚СѓСЃ.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    void load()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  if (loading) return <LoadingBox text="РћРЅРѕРІР»СЋС”РјРѕ СЃС‚Р°С‚СѓСЃ Р·Р°РјРѕРІР»РµРЅРЅСЏ..." />
+  if (error) return <ErrorBox text={error} />
+
+  const order = orders[0]
+  if (!order) return <EmptyBox text="Р—Р°РјРѕРІР»РµРЅСЊ РїРѕРєРё РЅРµРјР°С”." />
+
+  const steps: Array<{ key: OrderStatus; label: string }> = [
+    { key: 'CREATED', label: 'РЎС‚РІРѕСЂРµРЅРѕ' },
+    { key: 'PREPARING', label: 'Р“РѕС‚СѓС”С‚СЊСЃСЏ' },
+    { key: 'DELIVERING', label: 'Р’ РґРѕСЂРѕР·С–' },
+    { key: 'DELIVERED', label: 'Р”РѕСЃС‚Р°РІР»РµРЅРѕ' },
+  ]
+
+  const activeIndex = Math.max(0, steps.findIndex((step) => step.key === order.status))
+
+  return (
+    <main className="page container">
+      <section className="status-shell panel">
+        <div className="status-head">
+          <span className="eyebrow">Р—Р°РјРѕРІР»РµРЅРЅСЏ #{order.publicCode}</span>
+          {source ? <SourceBadge source={source} /> : null}
+        </div>
+        <h1>РЎС‚Р°С‚СѓСЃ: {orderStatusLabel[order.status]}</h1>
+        <p className="lead">Р РµСЃС‚РѕСЂР°РЅ: {order.restaurantName}. РЎСѓРјР°: {order.total} РіСЂРЅ.</p>
+
+        <div className="map-preview">
+          <div className="map-pin">вЊ–</div>
+        </div>
+
+        <div className="progress">
+          {steps.map((step, index) => (
+            <div
+              key={step.key}
+              className={`step ${activeIndex > index ? 'done' : ''} ${activeIndex === index ? 'active' : ''}`}
+            >
+              <div className="step-dot">{activeIndex > index ? 'вњ“' : index + 1}</div>
+              <span>{step.label}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+    </main>
+  )
+}
+
+function ProfilePage() {
+  const [profileName, setProfileName] = useState('РљРѕСЂРёСЃС‚СѓРІР°С‡')
+  const [addresses, setAddresses] = useState<string[]>([])
+  const [orders, setOrders] = useState<Order[]>([])
+  const [source, setSource] = useState<'api' | 'fallback' | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+
+    const load = async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const [profile, customerAddresses, customerOrders] = await Promise.all([
+          getCustomerProfile().catch(async () => {
+            await createCustomerProfile()
+            return getCustomerProfile()
+          }),
+          getCustomerAddresses().catch(() => []),
+          getOrdersMe(),
+        ])
+
+        if (!active) return
+        setProfileName(profile.displayName ?? 'РљРѕСЂРёСЃС‚СѓРІР°С‡')
+        setAddresses(
+          customerAddresses.map(
+            (address) => `${address.city}, ${address.street} ${address.building}${address.apartment ? `, РєРІ. ${address.apartment}` : ''}`,
+          ),
+        )
+        setOrders(customerOrders.data)
+        setSource(customerOrders.source)
+      } catch (loadError) {
+        if (!active) return
+        setError(loadError instanceof Error ? loadError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ Р·Р°РІР°РЅС‚Р°Р¶РёС‚Рё РїСЂРѕС„С–Р»СЊ.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    void load()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  if (loading) return <LoadingBox text="Р—Р°РІР°РЅС‚Р°Р¶СѓС”РјРѕ РїСЂРѕС„С–Р»СЊ..." />
+  if (error) return <ErrorBox text={error} />
+
+  return (
+    <main className="page container">
+      <div className="section-head">
+        <div>
+          <h2>РџСЂРѕС„С–Р»СЊ РєРѕСЂРёСЃС‚СѓРІР°С‡Р°</h2>
+          <p>Р’Р°С€ РїСЂРѕС„С–Р»СЊ, Р°РґСЂРµСЃРё РґРѕСЃС‚Р°РІРєРё С‚Р° С–СЃС‚РѕСЂС–СЏ Р·Р°РјРѕРІР»РµРЅСЊ.</p>
+        </div>
+        {source ? <SourceBadge source={source} /> : null}
+      </div>
+
+      <section className="profile-layout">
+        <div className="order-history">
+          {orders.map((order) => (
+            <article key={order.id} className="order-card">
+              <div className="order-row">
+                <div>
+                  <h3>Р—Р°РјРѕРІР»РµРЅРЅСЏ #{order.publicCode}</h3>
+                  <p>
+                    {order.restaurantName} В· {new Date(order.createdAt).toLocaleString('uk-UA')}
+                  </p>
+                </div>
+                <div>
+                  <strong>{order.total} РіСЂРЅ</strong>
+                  <div className="tag">{orderStatusLabel[order.status]}</div>
+                </div>
+              </div>
+            </article>
+          ))}
+
+          {orders.length === 0 ? <EmptyBox text="Р†СЃС‚РѕСЂС–СЏ Р·Р°РјРѕРІР»РµРЅСЊ РїРѕРєРё РїРѕСЂРѕР¶РЅСЏ." /> : null}
+        </div>
+
+        <aside className="panel profile-card">
+          <div className="profile-row">
+            <div className="avatar user-large">{profileName.slice(0, 1).toUpperCase()}</div>
+            <span className="tag">Customer</span>
+          </div>
+          <div>
+            <h2>{profileName}</h2>
+            <p>РћСЃРѕР±РёСЃС‚РёР№ РєР°Р±С–РЅРµС‚</p>
+          </div>
+          <div className="summary-row">
+            <span>РђРґСЂРµСЃ(Рё)</span>
+            <strong>{addresses.length}</strong>
+          </div>
+          {addresses.slice(0, 2).map((address) => (
+            <div key={address} className="summary-row">
+              <span>Р”РѕСЃС‚Р°РІРєР°</span>
+              <strong>{address}</strong>
+            </div>
+          ))}
+        </aside>
+      </section>
+    </main>
+  )
+}
+
+function NotificationsPage() {
+  const [notifications, setNotifications] = useState<AppNotification[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [source, setSource] = useState<'api' | 'fallback' | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [listResponse, countResponse] = await Promise.all([
+        getNotifications(),
+        getUnreadNotificationsCount(),
+      ])
+      setNotifications(listResponse.data)
+      setUnreadCount(countResponse.count)
+      setSource(listResponse.source === 'api' && countResponse.source === 'api' ? 'api' : 'fallback')
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ Р·Р°РІР°РЅС‚Р°Р¶РёС‚Рё РїРѕРІС–РґРѕРјР»РµРЅРЅСЏ.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void load()
+  }, [])
+
+  const markOne = async (id: string) => {
+    try {
+      await markNotificationAsRead(id)
+      await load()
+    } catch (markError) {
+      setError(markError instanceof Error ? markError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ РїРѕР·РЅР°С‡РёС‚Рё СЏРє РїСЂРѕС‡РёС‚Р°РЅРµ.')
+    }
+  }
+
+  const markAll = async () => {
+    try {
+      await markAllNotificationsAsRead()
+      await load()
+    } catch (markError) {
+      setError(markError instanceof Error ? markError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ РїРѕР·РЅР°С‡РёС‚Рё РІСЃС– СЏРє РїСЂРѕС‡РёС‚Р°РЅС–.')
+    }
+  }
+
+  return (
+    <main className="page container">
+      <div className="section-head">
+        <div>
+          <h2>РџРѕРІС–РґРѕРјР»РµРЅРЅСЏ</h2>
+          <p>РћРЅРѕРІР»РµРЅРЅСЏ РїРѕ Р·Р°РјРѕРІР»РµРЅРЅСЏС… С– СЃС‚Р°С‚СѓСЃР°С….</p>
+        </div>
+        {source ? <SourceBadge source={source} /> : null}
+      </div>
+
+      {loading ? <LoadingBox text="Р—Р°РІР°РЅС‚Р°Р¶СѓС”РјРѕ РїРѕРІС–РґРѕРјР»РµРЅРЅСЏ..." /> : null}
+      {error ? <ErrorBox text={error} /> : null}
+
+      {!loading && !error ? (
+        <section className="panel">
+          <div className="order-row">
+            <strong>РќРµРїСЂРѕС‡РёС‚Р°РЅС–: {unreadCount}</strong>
+            <button type="button" className="secondary-button" onClick={() => void markAll()}>
+              РџРѕР·РЅР°С‡РёС‚Рё РІСЃС– РїСЂРѕС‡РёС‚Р°РЅРёРјРё
+            </button>
+          </div>
+
+          <div className="order-history">
+            {notifications.map((item) => (
+              <article key={item.id} className="order-card">
+                <div className="order-row">
+                  <div>
+                    <strong>{item.title}</strong>
+                    <p>{item.body}</p>
+                  </div>
+                  <div className="actions-row">
+                    <span className="tag">{item.readAt ? 'РџСЂРѕС‡РёС‚Р°РЅРѕ' : 'РќРѕРІРµ'}</span>
+                    {!item.readAt ? (
+                      <button type="button" className="secondary-button" onClick={() => void markOne(item.id)}>
+                        РџСЂРѕС‡РёС‚Р°С‚Рё
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              </article>
+            ))}
+            {notifications.length === 0 ? <EmptyBox text="РџРѕРІС–РґРѕРјР»РµРЅСЊ РїРѕРєРё РЅРµРјР°С”." /> : null}
+          </div>
+        </section>
+      ) : null}
+    </main>
+  )
+}
+
+function ReviewsPage() {
+  const [reviews, setReviews] = useState<AppReview[]>([])
+  const [orders, setOrders] = useState<Order[]>([])
+  const [source, setSource] = useState<'api' | 'fallback' | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [selectedOrderId, setSelectedOrderId] = useState('')
+  const [rating, setRating] = useState(5)
+  const [comment, setComment] = useState('')
+  const [target, setTarget] = useState<'RESTAURANT' | 'COURIER'>('RESTAURANT')
+
+  const load = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [myReviews, myOrders] = await Promise.all([getMyReviews(), getOrdersMe()])
+      setReviews(myReviews.data)
+      setOrders(myOrders.data)
+      setSource(myReviews.source === 'api' && myOrders.source === 'api' ? 'api' : 'fallback')
+      if (!selectedOrderId && myOrders.data.length > 0) {
+        setSelectedOrderId(myOrders.data[0].id)
+      }
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ Р·Р°РІР°РЅС‚Р°Р¶РёС‚Рё РІС–РґРіСѓРєРё.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void load()
+  }, [])
+
+  const submitReview = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!selectedOrderId) return
+
+    setError(null)
+    try {
+      const payload = { orderId: selectedOrderId, rating, comment: comment.trim() || undefined }
+      if (target === 'RESTAURANT') {
+        await createRestaurantReview(payload)
+      } else {
+        await createCourierReview(payload)
+      }
+      setComment('')
+      await load()
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ СЃС‚РІРѕСЂРёС‚Рё РІС–РґРіСѓРє.')
+    }
+  }
+
+  return (
+    <main className="page container">
+      <div className="section-head">
+        <div>
+          <h2>Р’С–РґРіСѓРєРё</h2>
+          <p>РћС†С–РЅРєР° СЂРµСЃС‚РѕСЂР°РЅСѓ Р°Р±Рѕ РєСѓСЂКјС”СЂР° РїС–СЃР»СЏ Р·Р°РјРѕРІР»РµРЅРЅСЏ.</p>
+        </div>
+        {source ? <SourceBadge source={source} /> : null}
+      </div>
+
+      {loading ? <LoadingBox text="Р—Р°РІР°РЅС‚Р°Р¶СѓС”РјРѕ РІС–РґРіСѓРєРё..." /> : null}
+      {error ? <ErrorBox text={error} /> : null}
+
+      {!loading && !error ? (
+        <section className="dashboard-grid">
+          <form className="panel form-grid" onSubmit={(event) => void submitReview(event)}>
+            <h3>Р—Р°Р»РёС€РёС‚Рё РІС–РґРіСѓРє</h3>
+            <label className="form-group">
+              <span>Р—Р°РјРѕРІР»РµРЅРЅСЏ</span>
+              <select className="field" value={selectedOrderId} onChange={(event) => setSelectedOrderId(event.target.value)}>
+                {orders.map((order) => (
+                  <option key={order.id} value={order.id}>
+                    #{order.publicCode} - {order.restaurantName}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="form-group">
+              <span>РљРѕРјСѓ</span>
+              <select className="field" value={target} onChange={(event) => setTarget(event.target.value as 'RESTAURANT' | 'COURIER')}>
+                <option value="RESTAURANT">Р РµСЃС‚РѕСЂР°РЅ</option>
+                <option value="COURIER">РљСѓСЂКјС”СЂ</option>
+              </select>
+            </label>
+            <label className="form-group">
+              <span>РћС†С–РЅРєР° (1-5)</span>
+              <input className="field" type="number" min={1} max={5} value={rating} onChange={(event) => setRating(Number(event.target.value) || 5)} />
+            </label>
+            <label className="form-group">
+              <span>РљРѕРјРµРЅС‚Р°СЂ</span>
+              <input className="field" value={comment} onChange={(event) => setComment(event.target.value)} />
+            </label>
+            <button className="primary-button" type="submit">
+              РќР°РґС–СЃР»Р°С‚Рё РІС–РґРіСѓРє
+            </button>
+          </form>
+
+          <div className="panel">
+            <h3>РњРѕС— РІС–РґРіСѓРєРё</h3>
+            <div className="order-history">
+              {reviews.map((review) => (
+                <article key={review.id} className="order-card">
+                  <div className="order-row">
+                    <div>
+                      <strong>{review.target === 'RESTAURANT' ? 'Р РµСЃС‚РѕСЂР°РЅ' : 'РљСѓСЂКјС”СЂ'} В· {review.rating}/5</strong>
+                      <p>{review.comment ?? 'Р‘РµР· РєРѕРјРµРЅС‚Р°СЂСЏ'}</p>
+                    </div>
+                    <span className="tag">#{review.orderId.slice(0, 8)}</span>
+                  </div>
+                </article>
+              ))}
+              {reviews.length === 0 ? <EmptyBox text="Р’С–РґРіСѓРєС–РІ РїРѕРєРё РЅРµРјР°С”." /> : null}
+            </div>
+          </div>
+        </section>
+      ) : null}
+    </main>
+  )
+}
+
+function MessagesPage() {
+  const [orders, setOrders] = useState<Order[]>([])
+  const [conversations, setConversations] = useState<Conversation[]>([])
+  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null)
+  const [messages, setMessages] = useState<ConversationMessage[]>([])
+  const [draft, setDraft] = useState('')
+  const [source, setSource] = useState<'api' | 'fallback' | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [ordersResponse, conversationsResponse] = await Promise.all([
+        getOrdersMe(),
+        getMyConversations(),
+      ])
+      setOrders(ordersResponse.data)
+      setConversations(conversationsResponse.data)
+      setSource(ordersResponse.source === 'api' && conversationsResponse.source === 'api' ? 'api' : 'fallback')
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ Р·Р°РІР°РЅС‚Р°Р¶РёС‚Рё С‡Р°С‚Рё.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void load()
+  }, [])
+
+  const openByOrder = async (orderId: string) => {
+    setError(null)
+    try {
+      const conversation = await getOrCreateOrderConversation(orderId)
+      setSelectedConversation(conversation)
+      const thread = await getConversationMessages(conversation.id)
+      setMessages(thread)
+      await markConversationAsRead(conversation.id)
+    } catch (openError) {
+      setError(openError instanceof Error ? openError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ РІС–РґРєСЂРёС‚Рё С‡Р°С‚.')
+    }
+  }
+
+  const send = async () => {
+    if (!selectedConversation || !draft.trim()) return
+    setError(null)
+    try {
+      await sendMessage(selectedConversation.id, draft.trim())
+      setDraft('')
+      const thread = await getConversationMessages(selectedConversation.id)
+      setMessages(thread)
+    } catch (sendError) {
+      setError(sendError instanceof Error ? sendError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ РЅР°РґС–СЃР»Р°С‚Рё РїРѕРІС–РґРѕРјР»РµРЅРЅСЏ.')
+    }
+  }
+
+  return (
+    <main className="page container">
+      <div className="section-head">
+        <div>
+          <h2>Р§Р°С‚ РїРѕ Р·Р°РјРѕРІР»РµРЅРЅСЏС…</h2>
+          <p>Р—РІКјСЏР·РѕРє С–Р· СЂРµСЃС‚РѕСЂР°РЅРѕРј Р°Р±Рѕ РєСѓСЂКјС”СЂРѕРј.</p>
+        </div>
+        {source ? <SourceBadge source={source} /> : null}
+      </div>
+
+      {loading ? <LoadingBox text="Р—Р°РІР°РЅС‚Р°Р¶СѓС”РјРѕ С‡Р°С‚Рё..." /> : null}
+      {error ? <ErrorBox text={error} /> : null}
+
+      {!loading && !error ? (
+        <section className="dashboard-grid">
+          <div className="panel">
+            <h3>Р—Р°РјРѕРІР»РµРЅРЅСЏ РґР»СЏ С‡Р°С‚Сѓ</h3>
+            <p className="lead" style={{ marginBottom: '12px' }}>
+              РђРєС‚РёРІРЅРёС… РґС–Р°Р»РѕРіС–РІ: {conversations.length}
+            </p>
+            <div className="order-history">
+              {orders.map((order) => (
+                <article key={order.id} className="order-card">
+                  <div className="order-row">
+                    <div>
+                      <strong>#{order.publicCode}</strong>
+                      <p>{order.restaurantName}</p>
+                    </div>
+                    <button type="button" className="secondary-button" onClick={() => void openByOrder(order.id)}>
+                      Р’С–РґРєСЂРёС‚Рё С‡Р°С‚
+                    </button>
+                  </div>
+                </article>
+              ))}
+              {orders.length === 0 ? <EmptyBox text="Р—Р°РјРѕРІР»РµРЅСЊ РґР»СЏ С‡Р°С‚Сѓ РЅРµРјР°С”." /> : null}
+            </div>
+          </div>
+
+          <div className="panel">
+            <h3>РџРѕРІС–РґРѕРјР»РµРЅРЅСЏ</h3>
+            <div className="order-history">
+              {messages.map((message) => (
+                <article key={message.id} className="order-card">
+                  <div className="order-row">
+                    <span>{message.body}</span>
+                    <span className="tag">{new Date(message.createdAt).toLocaleTimeString('uk-UA')}</span>
+                  </div>
+                </article>
+              ))}
+              {selectedConversation && messages.length === 0 ? <EmptyBox text="РџРѕРІС–РґРѕРјР»РµРЅСЊ РїРѕРєРё РЅРµРјР°С”." /> : null}
+              {!selectedConversation ? <EmptyBox text="РћР±РµСЂС–С‚СЊ Р·Р°РјРѕРІР»РµРЅРЅСЏ, С‰РѕР± РІС–РґРєСЂРёС‚Рё С‡Р°С‚." /> : null}
+            </div>
+            {selectedConversation ? (
+              <div className="actions-row" style={{ marginTop: '12px' }}>
+                <input
+                  className="field"
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  placeholder="Р’РІРµРґС–С‚СЊ РїРѕРІС–РґРѕРјР»РµРЅРЅСЏ"
+                />
+                <button type="button" className="primary-button compact" onClick={() => void send()}>
+                  РќР°РґС–СЃР»Р°С‚Рё
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+    </main>
+  )
+}
+
+function PaymentsPage() {
+  const [orders, setOrders] = useState<Order[]>([])
+  const [paymentsByOrder, setPaymentsByOrder] = useState<Record<string, PaymentInfo | null>>({})
+  const [source, setSource] = useState<'api' | 'fallback' | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const ordersResponse = await getOrdersMe()
+      setOrders(ordersResponse.data)
+      setSource(ordersResponse.source)
+
+      const entries = await Promise.all(
+        ordersResponse.data.map(async (order) => {
+          const paymentResponse = await getPaymentByOrder(order.id)
+          return [order.id, paymentResponse.data] as const
+        }),
+      )
+      const map: Record<string, PaymentInfo | null> = {}
+      for (const [orderId, payment] of entries) {
+        map[orderId] = payment
+      }
+      setPaymentsByOrder(map)
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ Р·Р°РІР°РЅС‚Р°Р¶РёС‚Рё РїР»Р°С‚РµР¶С–.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void load()
+  }, [])
+
+  const initPayment = async (orderId: string) => {
+    setError(null)
+    try {
+      await createPayment(orderId)
+      await load()
+    } catch (paymentError) {
+      setError(paymentError instanceof Error ? paymentError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ СЃС‚РІРѕСЂРёС‚Рё РїР»Р°С‚С–Р¶.')
+    }
+  }
+
+  return (
+    <main className="page container">
+      <div className="section-head">
+        <div>
+          <h2>РџР»Р°С‚РµР¶С–</h2>
+          <p>РџРµСЂРµРіР»СЏРґ С– С–РЅС–С†С–Р°Р»С–Р·Р°С†С–СЏ РѕРїР»Р°С‚Рё РґР»СЏ Р·Р°РјРѕРІР»РµРЅСЊ.</p>
+        </div>
+        {source ? <SourceBadge source={source} /> : null}
+      </div>
+
+      {loading ? <LoadingBox text="Р—Р°РІР°РЅС‚Р°Р¶СѓС”РјРѕ РїР»Р°С‚РµР¶С–..." /> : null}
+      {error ? <ErrorBox text={error} /> : null}
+
+      {!loading && !error ? (
+        <section className="panel">
+          <div className="order-history">
+            {orders.map((order) => {
+              const payment = paymentsByOrder[order.id] ?? null
+              return (
+                <article key={order.id} className="order-card">
+                  <div className="order-row">
+                    <div>
+                      <strong>#{order.publicCode}</strong>
+                      <p>{order.total} РіСЂРЅ В· {order.restaurantName}</p>
+                    </div>
+                    <div className="actions-row">
+                      {payment ? (
+                        <>
+                          <span className="tag">{payment.status}</span>
+                          <span className="tag">{payment.provider}</span>
+                        </>
+                      ) : (
+                        <button type="button" className="secondary-button" onClick={() => void initPayment(order.id)}>
+                          РЎС‚РІРѕСЂРёС‚Рё РїР»Р°С‚С–Р¶
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              )
+            })}
+            {orders.length === 0 ? <EmptyBox text="Р—Р°РјРѕРІР»РµРЅСЊ РїРѕРєРё РЅРµРјР°С”." /> : null}
+          </div>
+        </section>
+      ) : null}
+    </main>
+  )
+}
+
+function ManagerDashboardPage() {
+  const [orders, setOrders] = useState<Order[]>([])
+  const [source, setSource] = useState<'api' | 'fallback' | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const loadOrders = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const response = await getOrdersRestaurant()
+      setOrders(response.data)
+      setSource(response.source)
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ Р·Р°РІР°РЅС‚Р°Р¶РёС‚Рё Р·Р°РјРѕРІР»РµРЅРЅСЏ СЂРµСЃС‚РѕСЂР°РЅСѓ.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void loadOrders()
+  }, [])
+
+  const activeOrders = orders.filter((order) => !['DELIVERED', 'CANCELLED'].includes(order.status))
+  const revenue = orders.reduce((sum, order) => sum + order.total, 0)
+  const avgCheck = orders.length ? Math.round(revenue / orders.length) : 0
+
+  const nextStatus = (status: OrderStatus): OrderStatus => {
+    if (status === 'CREATED') return 'ACCEPTED_BY_RESTAURANT'
+    if (status === 'ACCEPTED_BY_RESTAURANT') return 'PREPARING'
+    if (status === 'PREPARING') return 'READY_FOR_PICKUP'
+    return status
+  }
+
+  const promote = async (order: Order) => {
+    const status = nextStatus(order.status)
+    if (status === order.status) return
+
+    try {
+      await updateOrderStatus(order.id, { status })
+      await loadOrders()
+    } catch (updateError) {
+      setError(updateError instanceof Error ? updateError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ Р·РјС–РЅРёС‚Рё СЃС‚Р°С‚СѓСЃ.')
+    }
+  }
+
+  return (
+    <main className="page container">
+      <div className="section-head">
+        <div>
+          <h2>РљР°Р±С–РЅРµС‚ РјРµРЅРµРґР¶РµСЂР° СЂРµСЃС‚РѕСЂР°РЅСѓ</h2>
+          <p>РџСЂРёР№РѕРј С– РѕР±СЂРѕР±РєР° Р·Р°РјРѕРІР»РµРЅСЊ СЂРµСЃС‚РѕСЂР°РЅСѓ.</p>
+        </div>
+        {source ? <SourceBadge source={source} /> : null}
+      </div>
+
+      {loading ? <LoadingBox text="Р—Р°РІР°РЅС‚Р°Р¶СѓС”РјРѕ Р·Р°РјРѕРІР»РµРЅРЅСЏ СЂРµСЃС‚РѕСЂР°РЅСѓ..." /> : null}
+      {error ? <ErrorBox text={error} /> : null}
+
+      {!loading && !error ? (
+        <>
+          <section className="stats-grid stats-grid-three">
+            <StatCard title="Р’СЃСЊРѕРіРѕ Р·Р°РјРѕРІР»РµРЅСЊ" value={String(orders.length)} />
+            <StatCard title="Р”РѕС…С–Рґ" value={`${revenue} РіСЂРЅ`} />
+            <StatCard title="РЎРµСЂРµРґРЅС–Р№ С‡РµРє" value={`${avgCheck} РіСЂРЅ`} />
+          </section>
+
+          <section className="dashboard-grid">
+            <div className="panel">
+              <h3>РђРєС‚РёРІРЅС– Р·Р°РјРѕРІР»РµРЅРЅСЏ</h3>
+              <div className="order-history">
+                {activeOrders.map((order) => (
+                  <article key={order.id} className="order-card">
+                    <div className="order-row">
+                      <div>
+                        <strong>#{order.publicCode}</strong>
+                        <p>
+                          {order.customerName} В· {order.total} РіСЂРЅ
+                        </p>
+                      </div>
+                      <div className="actions-row">
+                        <span className="tag">{orderStatusLabel[order.status]}</span>
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          onClick={() => void promote(order)}
+                          disabled={order.status === 'READY_FOR_PICKUP'}
+                        >
+                          РќР°СЃС‚СѓРїРЅРёР№ СЃС‚Р°С‚СѓСЃ
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+                {activeOrders.length === 0 ? <EmptyBox text="РќРµРјР°С” Р°РєС‚РёРІРЅРёС… Р·Р°РјРѕРІР»РµРЅСЊ." /> : null}
+              </div>
+            </div>
+
+            <div className="panel">
+              <h3>РђРЅР°Р»С–С‚РёРєР°</h3>
+              <div className="summary-row">
+                <span>РџС–РєРѕРІР° РіРѕРґРёРЅР°</span>
+                <strong>18:00</strong>
+              </div>
+              <div className="summary-row">
+                <span>РџРѕРїСѓР»СЏСЂРЅС– СЃС‚СЂР°РІРё</span>
+                <strong>Р‘РѕСѓР», РџС–С†Р°, РЎРµС‚ СЂРѕР»С–РІ</strong>
+              </div>
+              <div className="summary-row">
+                <span>РџСЂРѕРґСѓРєС‚РёРІРЅС–СЃС‚СЊ</span>
+                <strong>Р’ РјРµР¶Р°С… KPI</strong>
+              </div>
+            </div>
+          </section>
+        </>
+      ) : null}
+    </main>
+  )
+}
+
+function CourierDashboardPage() {
+  const [orders, setOrders] = useState<Order[]>([])
+  const [source, setSource] = useState<'api' | 'fallback' | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const loadOrders = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const response = await getOrdersCourier()
+      setOrders(response.data)
+      setSource(response.source)
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ Р·Р°РІР°РЅС‚Р°Р¶РёС‚Рё Р·Р°РјРѕРІР»РµРЅРЅСЏ РєСѓСЂКјС”СЂР°.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void loadOrders()
+  }, [])
+
+  const courierName = 'РђРЅРґСЂС–Р№'
+  const available = orders.filter((order) => order.status === 'READY_FOR_PICKUP' && !order.courierName)
+  const mine = orders.filter((order) => order.courierName === courierName && order.status !== 'DELIVERED')
+
+  const takeOrder = async (orderId: string) => {
+    try {
+      await assignCourier(orderId, courierName)
+      await updateOrderStatus(orderId, { status: 'DELIVERING' })
+      await loadOrders()
+    } catch (takeError) {
+      setError(takeError instanceof Error ? takeError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ РІР·СЏС‚Рё Р·Р°РјРѕРІР»РµРЅРЅСЏ.')
+    }
+  }
+
+  const markDelivered = async (orderId: string) => {
+    try {
+      await updateOrderStatus(orderId, { status: 'DELIVERED' })
+      await loadOrders()
+    } catch (deliverError) {
+      setError(deliverError instanceof Error ? deliverError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ РѕРЅРѕРІРёС‚Рё СЃС‚Р°С‚СѓСЃ.')
+    }
+  }
+
+  return (
+    <main className="page container">
+      <div className="section-head">
+        <div>
+          <h2>РљР°Р±С–РЅРµС‚ РєСѓСЂКјС”СЂР°</h2>
+          <p>Р”РѕСЃС‚СѓРїРЅС– Р·Р°РјРѕРІР»РµРЅРЅСЏ С– РєРѕРЅС‚СЂРѕР»СЊ РґРѕСЃС‚Р°РІРєРё.</p>
+        </div>
+        {source ? <SourceBadge source={source} /> : null}
+      </div>
+
+      {loading ? <LoadingBox text="Р—Р°РІР°РЅС‚Р°Р¶СѓС”РјРѕ Р·Р°РјРѕРІР»РµРЅРЅСЏ..." /> : null}
+      {error ? <ErrorBox text={error} /> : null}
+
+      {!loading && !error ? (
+        <section className="dashboard-grid">
+          <div className="panel">
+            <h3>Р”РѕСЃС‚СѓРїРЅС– Р·Р°РјРѕРІР»РµРЅРЅСЏ</h3>
+            <div className="order-history">
+              {available.map((order) => (
+                <article key={order.id} className="order-card">
+                  <div className="order-row">
+                    <div>
+                      <strong>#{order.publicCode}</strong>
+                      <p>
+                        {order.restaurantName} в†’ {order.address}
+                      </p>
+                    </div>
+                    <button type="button" className="primary-button compact" onClick={() => void takeOrder(order.id)}>
+                      РџСЂРёР№РЅСЏС‚Рё
+                    </button>
+                  </div>
+                </article>
+              ))}
+              {available.length === 0 ? <EmptyBox text="РќРµРјР°С” РґРѕСЃС‚СѓРїРЅРёС… Р·Р°РјРѕРІР»РµРЅСЊ." /> : null}
+            </div>
+          </div>
+
+          <div className="panel">
+            <h3>РњРѕС— РґРѕСЃС‚Р°РІРєРё</h3>
+            <div className="order-history">
+              {mine.map((order) => (
+                <article key={order.id} className="order-card">
+                  <div className="order-row">
+                    <div>
+                      <strong>#{order.publicCode}</strong>
+                      <p>{order.address}</p>
+                    </div>
+                    <div className="actions-row">
+                      <span className="tag">{orderStatusLabel[order.status]}</span>
+                      <button type="button" className="secondary-button" onClick={() => void markDelivered(order.id)}>
+                        Р”РѕСЃС‚Р°РІР»РµРЅРѕ
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+              {mine.length === 0 ? <EmptyBox text="РќРµРјР°С” Р°РєС‚РёРІРЅРёС… РґРѕСЃС‚Р°РІРѕРє." /> : null}
+            </div>
+          </div>
+        </section>
+      ) : null}
+    </main>
+  )
+}
+
+function AdminDashboardPage() {
+  const [stats, setStats] = useState<AdminDashboardStats | null>(null)
+  const [problems, setProblems] = useState<AdminDeliveryProblem[]>([])
+  const [source, setSource] = useState<'api' | 'fallback' | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [pendingResolveId, setPendingResolveId] = useState<string | null>(null)
+
+  const load = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [dashboardResponse, problemsResponse] = await Promise.all([
+        getAdminDashboard(),
+        getAdminDeliveryProblems(),
+      ])
+      setStats(dashboardResponse.data)
+      setProblems(problemsResponse.data)
+      setSource(
+        dashboardResponse.source === 'api' && problemsResponse.source === 'api' ? 'api' : 'fallback',
+      )
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ Р·Р°РІР°РЅС‚Р°Р¶РёС‚Рё Р°РЅР°Р»С–С‚РёРєСѓ.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void load()
+  }, [])
+
+  const resolveProblem = async (problemId: string) => {
+    setPendingResolveId(problemId)
+    setError(null)
+    try {
+      await resolveDeliveryProblem(problemId)
+      await load()
+    } catch (resolveError) {
+      setError(resolveError instanceof Error ? resolveError.message : 'РќРµ РІРґР°Р»РѕСЃСЏ Р·Р°РєСЂРёС‚Рё Р·РІРµСЂРЅРµРЅРЅСЏ.')
+    } finally {
+      setPendingResolveId(null)
+    }
+  }
+
+  return (
+    <main className="page container">
+      <div className="section-head">
+        <div>
+          <h2>РђРґРјС–РЅ-РїР°РЅРµР»СЊ</h2>
+          <p>РњРѕРЅС–С‚РѕСЂРёРЅРі, СЃРєР°СЂРіРё, РѕРіР»СЏРґ РєР»СЋС‡РѕРІРёС… РјРµС‚СЂРёРє СЃРёСЃС‚РµРјРё.</p>
+        </div>
+        {source ? <SourceBadge source={source} /> : null}
+      </div>
+
+      {loading ? <LoadingBox text="Р—Р°РІР°РЅС‚Р°Р¶СѓС”РјРѕ Р°РЅР°Р»С–С‚РёРєСѓ..." /> : null}
+      {error ? <ErrorBox text={error} /> : null}
+
+      {!loading && !error ? (
+        <>
+          <section className="stats-grid">
+            <StatCard title="РљРѕСЂРёСЃС‚СѓРІР°С‡С–РІ" value={String(stats?.totalUsers ?? 0)} />
+            <StatCard title="Р—Р°РјРѕРІР»РµРЅСЊ" value={String(stats?.totalOrders ?? 0)} />
+            <StatCard title="Р’РёСЂСѓС‡РєР°" value={`${Math.round(stats?.totalRevenue ?? 0)} РіСЂРЅ`} />
+            <StatCard title="РџСЂРѕР±Р»РµРј РґРѕСЃС‚Р°РІРєРё" value={String(stats?.openDeliveryProblems ?? 0)} />
+            <StatCard title="Р‘РµР·РїРµРєР°" value="Р РѕР»С– + С‚РѕРєРµРЅРё РґРѕСЃС‚СѓРїСѓ" />
+          </section>
+
+          <section className="dashboard-grid">
+            <div className="panel">
+              <h3>РџСЂРѕР±Р»РµРјРё РґРѕСЃС‚Р°РІРєРё</h3>
+              <div className="order-history">
+                {problems.map((problem) => (
+                  <article key={problem.id} className="order-card">
+                    <div className="order-row">
+                      <div>
+                        <strong>Р—Р°РјРѕРІР»РµРЅРЅСЏ #{problem.orderId.slice(0, 8)}</strong>
+                        <p>{problem.description}</p>
+                      </div>
+                      <div className="actions-row">
+                        <span className="tag">{problem.status}</span>
+                        {problem.status !== 'RESOLVED' ? (
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={() => void resolveProblem(problem.id)}
+                            disabled={pendingResolveId === problem.id}
+                          >
+                            {pendingResolveId === problem.id ? 'РћРЅРѕРІР»СЋС”РјРѕ...' : 'РџРѕР·РЅР°С‡РёС‚Рё РІРёСЂС–С€РµРЅРёРј'}
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                  </article>
+                ))}
+                {problems.length === 0 ? <EmptyBox text="Р’С–РґРєСЂРёС‚РёС… РїСЂРѕР±Р»РµРј РґРѕСЃС‚Р°РІРєРё РЅРµРјР°С”." /> : null}
+              </div>
+            </div>
+
+            <div className="panel">
+              <h3>РЎРёСЃС‚РµРјРЅС– РїР°СЂР°РјРµС‚СЂРё</h3>
+              <div className="summary-row">
+                <span>Р РµСЃС‚РѕСЂР°РЅС–РІ</span>
+                <strong>{stats?.totalRestaurants ?? 0}</strong>
+              </div>
+              <div className="summary-row">
+                <span>РљСѓСЂКјС”СЂС–РІ</span>
+                <strong>{stats?.totalCouriers ?? 0}</strong>
+              </div>
+              <div className="summary-row">
+                <span>Р’РµСЂРёС„С–РєР°С†С–С—</span>
+                <strong>
+                  R:{stats?.pendingRestaurantVerifications ?? 0} В· C:{stats?.pendingCourierVerifications ?? 0}
+                </strong>
+              </div>
+              <div className="summary-row">
+                <span>РЎС‚Р°РЅ СЃРµСЂРІС–СЃСѓ</span>
+                <strong>РђРєС‚РёРІРЅРёР№</strong>
+              </div>
+            </div>
+          </section>
+        </>
+      ) : null}
+    </main>
+  )
+}
+
+function StatCard({ title, value }: { title: string; value: string }) {
+  return (
+    <article className="panel stat-card">
+      <p>{title}</p>
+      <strong>{value}</strong>
+    </article>
+  )
+}
+
+function SourceBadge({ source }: { source: 'api' | 'fallback' }) {
+  void source
+  return null
+}
+
+function LoadingBox({ text }: { text: string }) {
+  return <div className="empty-note">{text}</div>
+}
+
+function ErrorBox({ text }: { text: string }) {
+  return <div className="empty-note error-note">{text}</div>
+}
+
+function InlineError({ text }: { text: string }) {
+  return <div className="empty-note error-note inline-error">{text}</div>
+}
+
+function InlineSuccess({ text }: { text: string }) {
+  return <div className="empty-note success-note inline-error">{text}</div>
+}
+
+function EmptyBox({ text }: { text: string }) {
+  return <div className="empty-note">{text}</div>
+}
+
+function RootRouter() {
+  const { authStatus } = useApp()
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/auth" element={<AuthPage />} />
+        <Route
+          path="*"
+          element={authStatus === 'authenticated' ? <AppShell /> : <Navigate to="/auth" replace />}
+        />
+      </Routes>
+    </BrowserRouter>
+  )
+}
+
+export default function App() {
+  return <RootRouter />
+}
+
+
+
+
