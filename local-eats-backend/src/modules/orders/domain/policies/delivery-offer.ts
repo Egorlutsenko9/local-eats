@@ -5,7 +5,12 @@ export type DeliveryOffer = {
   totalCents: number;
 };
 
-// A compiling placeholder lets RED report missing behavior, not an import error.
 export function deliveryOffer(subtotalCents: number): DeliveryOffer {
-  throw new Error('LAB3-DELIVERY is not implemented');
+  const deliveryFeeCents = subtotalCents >= 50000 ? 0 : 4900;
+  return {
+    subtotalCents,
+    deliveryFeeCents,
+    remainingCents: Math.max(0, 50000 - subtotalCents),
+    totalCents: subtotalCents + deliveryFeeCents,
+  };
 }
