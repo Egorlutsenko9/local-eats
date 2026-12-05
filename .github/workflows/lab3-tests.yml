@@ -1,0 +1,30 @@
+name: Lab 3 portable tests
+on:
+  pull_request:
+  push:
+    branches: [main, codex/lab3-automated-testing]
+permissions:
+  contents: read
+jobs:
+  lab3:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: local-eats-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.14.0'
+          cache: npm
+          cache-dependency-path: local-eats-backend/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run lab3:coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab3-coverage-${{ matrix.os }}
+          path: local-eats-backend/lab3/coverage

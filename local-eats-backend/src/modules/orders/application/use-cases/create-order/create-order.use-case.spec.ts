@@ -203,8 +203,11 @@ describe('CreateOrderUseCase', () => {
         expect(savedOrder.items[0].quantity).toBe(2);
         expect(savedOrder.items[0].totalPriceSnapshot).toBeCloseTo(29.98, 2);
         expect(savedOrder.subtotalPrice).toBeCloseTo(29.98, 2);
-        expect(savedOrder.deliveryFee).toBe(5);
-        expect(savedOrder.totalPrice).toBeCloseTo(34.98, 2);
+        // Current pricing contract: fixed delivery 49 plus the restaurant's service fee.
+        // The reader's legacy deliveryFee=5 must not override that policy.
+        expect(savedOrder.deliveryFee).toBe(49);
+        expect(savedOrder.serviceFee).toBe(20);
+        expect(savedOrder.totalPrice).toBeCloseTo(98.98, 2);
     });
 
     it('publishes OrderCreatedEvent on success', async () => {

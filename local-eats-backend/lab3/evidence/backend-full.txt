@@ -1,0 +1,51 @@
+[Nest] 20004  - 12/05/2026, 3:41:52 PM    WARN [OnPaymentPaidHandler] PaymentPaidEvent: order info not found for orderId=order-missing
+[Nest] 20004  - 12/05/2026, 3:41:52 PM    WARN [OnOrderStatusChangedHandler] OrderStatusChangedEvent: order info not found for orderId=order-missing
+[Nest] 20004  - 12/05/2026, 3:41:52 PM    WARN [OnDeliveryAssignedHandler] DeliveryAssignedEvent: courier profile not found id=courier-missing
+[Nest] 20004  - 12/05/2026, 3:41:55 PM   DEBUG [OnRestaurantStatusChangedHandler] Catalog cache invalidated for restaurant aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+[Nest] 20004  - 12/05/2026, 3:41:55 PM   DEBUG [OnRestaurantStatusChangedHandler] Catalog cache invalidated for restaurant aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+[Nest] 20004  - 12/05/2026, 3:41:55 PM   DEBUG [OnRestaurantStatusChangedHandler] Catalog cache invalidated for restaurant aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+[Nest] 20004  - 12/05/2026, 3:41:55 PM   DEBUG [OnRestaurantStatusChangedHandler] Catalog cache invalidated for restaurant aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+[Nest] 20004  - 12/05/2026, 3:41:55 PM   DEBUG [OnRestaurantStatusChangedHandler] Catalog cache invalidated for restaurant aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+[Nest] 20004  - 12/05/2026, 3:41:55 PM   DEBUG [OnRestaurantStatusChangedHandler] Catalog cache invalidated for restaurant aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+[Nest] 20004  - 12/05/2026, 3:41:55 PM   DEBUG [OnRestaurantStatusChangedHandler] Catalog cache invalidated for restaurant aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+[Nest] 20004  - 12/05/2026, 3:41:55 PM    WARN [RedisCacheService] Cache get failed for key "mykey": Error: conn fail
+[Nest] 20004  - 12/05/2026, 3:41:55 PM    WARN [RedisCacheService] Cache set failed for key "k": Error: fail
+[Nest] 20004  - 12/05/2026, 3:41:55 PM    WARN [RedisLockService] Lock acquire failed for "order:create": Error: conn fail
+[Nest] 20004  - 12/05/2026, 3:42:00 PM   ERROR [InProcessDomainEventPublisher] Event handler error for FooEvent: boom
+Error: boom
+    at Object.<anonymous> (D:\4 курс\LocalEats-Lab3\local-eats-backend\src\shared\infrastructure\events\in-process-domain-event-publisher.spec.ts:76:53)
+    at Promise.finally.completed (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:1557:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:1497:10)
+    at _callCircusTest (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:1007:40)
+    at _runTest (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:947:3)
+    at D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:849:7
+    at _runTestsForDescribeBlock (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:862:11)
+    at _runTestsForDescribeBlock (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:857:11)
+    at run (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:761:3)
+    at runAndTransformResultsToJestFormat (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:1918:21)
+    at jestAdapter (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\runner.js:101:19)
+    at runTestInternal (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-runner\build\index.js:275:16)
+    at runTest (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-runner\build\index.js:343:7)
+[Nest] 20004  - 12/05/2026, 3:42:00 PM   ERROR [InProcessDomainEventPublisher] Event handler error for FooEvent: boom
+Error: boom
+    at Object.<anonymous> (D:\4 курс\LocalEats-Lab3\local-eats-backend\src\shared\infrastructure\events\in-process-domain-event-publisher.spec.ts:90:53)
+    at Promise.finally.completed (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:1557:28)
+    at new Promise (<anonymous>)
+    at callAsyncCircusFn (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:1497:10)
+    at _callCircusTest (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:1007:40)
+    at _runTest (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:947:3)
+    at D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:849:7
+    at _runTestsForDescribeBlock (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:862:11)
+    at _runTestsForDescribeBlock (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:857:11)
+    at run (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:761:3)
+    at runAndTransformResultsToJestFormat (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\jestAdapterInit.js:1918:21)
+    at jestAdapter (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-circus\build\runner.js:101:19)
+    at runTestInternal (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-runner\build\index.js:275:16)
+    at runTest (D:\4 курс\LocalEats-Lab3\local-eats-backend\node_modules\jest-runner\build\index.js:343:7)
+
+Test Suites: 133 passed, 133 total
+Tests:       666 passed, 666 total
+Snapshots:   0 total
+Time:        13.229 s
+Ran all test suites.

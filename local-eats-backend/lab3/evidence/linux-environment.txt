@@ -1,0 +1,2 @@
+{"platform":"linux","node":"v24.14.0","release":"6.6.87.2-microsoft-standard-WSL2","arch":"x64"}
+sha256:cd874be39b980377f48a442ca1ab1039e43d74466c3e9669a8abb9185d0b3d45

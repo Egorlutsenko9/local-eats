@@ -90,3 +90,8 @@ npm run test:e2e -- --testPathPattern delivery
 ## Корисні файли
 - [RUN.md](./RUN.md)
 - [DEMO_FLOW.md](./DEMO_FLOW.md)
+
+
+## Лабораторна робота №3
+
+Автоматизовані тести, TDD, SQLite та докази запуску: [інструкції](docs/LAB3-README.md).
