@@ -9,6 +9,9 @@ export const FREE_DELIVERY_THRESHOLD_CENTS = 50000;
 export const BASE_DELIVERY_FEE_CENTS = 4900;
 
 export function deliveryOffer(subtotalCents: number): DeliveryOffer {
+  if (!Number.isSafeInteger(subtotalCents) || subtotalCents <= 0) {
+    throw new RangeError('Subtotal must be a positive safe integer in kopecks');
+  }
   const deliveryFeeCents = subtotalCents >= FREE_DELIVERY_THRESHOLD_CENTS ? 0 : BASE_DELIVERY_FEE_CENTS;
   return {
     subtotalCents,
