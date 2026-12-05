@@ -1,0 +1,24 @@
+
+FAIL lab3/tests/delivery-offer.spec.ts
+  ● LAB3-DELIVERY delivery offer › TC-01..03: subtotal 50000 has fee 0 and remaining 0
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 4900
+
+       9 |     // Arrange: integer kopecks; Act: quote; Assert: public result.
+      10 |     const result = deliveryOffer(subtotal);
+    > 11 |     expect(result.deliveryFeeCents).toBe(fee);
+         |                                     ^
+      12 |     expect(result.remainingCents).toBe(remaining);
+      13 |     expect(result.totalCents).toBe(subtotal + fee);
+      14 |   });
+
+      at lab3/tests/delivery-offer.spec.ts:11:37
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 10 passed, 11 total
+Snapshots:   0 total
+Time:        0.43 s, estimated 1 s
+Ran all test suites within paths "lab3/tests/delivery-offer.spec.ts".
