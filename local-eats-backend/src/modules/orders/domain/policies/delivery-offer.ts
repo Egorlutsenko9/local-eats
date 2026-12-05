@@ -5,12 +5,15 @@ export type DeliveryOffer = {
   totalCents: number;
 };
 
+export const FREE_DELIVERY_THRESHOLD_CENTS = 50000;
+export const BASE_DELIVERY_FEE_CENTS = 4900;
+
 export function deliveryOffer(subtotalCents: number): DeliveryOffer {
-  const deliveryFeeCents = subtotalCents >= 50000 ? 0 : 4900;
+  const deliveryFeeCents = subtotalCents >= FREE_DELIVERY_THRESHOLD_CENTS ? 0 : BASE_DELIVERY_FEE_CENTS;
   return {
     subtotalCents,
     deliveryFeeCents,
-    remainingCents: Math.max(0, 50000 - subtotalCents),
+    remainingCents: Math.max(0, FREE_DELIVERY_THRESHOLD_CENTS - subtotalCents),
     totalCents: subtotalCents + deliveryFeeCents,
   };
 }
