@@ -1,0 +1,9 @@
+node_modules/
+coverage/
+dist/
+*.tsbuildinfo
+.env
+*-install.log
+baseline-tests.log
+prisma-generate.log
+.superpowers/
