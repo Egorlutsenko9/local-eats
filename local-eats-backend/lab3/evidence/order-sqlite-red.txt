@@ -1,0 +1,237 @@
+FAIL lab3/tests/sqlite-order.spec.ts
+  ● LOC-28 existing order port + SQLite › TC-26: persists existing Order with items and reads by id/code
+
+    Not implemented
+
+       9 |   async findManyByCustomerId(id: UUID): Promise<Order[]> { throw new Error('Not implemented'); }
+      10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+    > 11 |   async createWithItems(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+         |                                                                                                ^
+      12 |   async saveWithHistory(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+      13 |   async delete(id: UUID): Promise<void> { throw new Error('Not implemented'); }
+      14 |   async findByPeriod(from: string, to: string): Promise<Order[]> { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.createWithItems (lab3/fixtures/sqlite-order.repository.ts:11:96)
+      at Object.<anonymous> (lab3/tests/sqlite-order.spec.ts:18:22)
+
+  ● LOC-28 existing order port + SQLite › TC-27: updates an order status and appends history atomically
+
+    Not implemented
+
+       9 |   async findManyByCustomerId(id: UUID): Promise<Order[]> { throw new Error('Not implemented'); }
+      10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+    > 11 |   async createWithItems(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+         |                                                                                                ^
+      12 |   async saveWithHistory(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+      13 |   async delete(id: UUID): Promise<void> { throw new Error('Not implemented'); }
+      14 |   async findByPeriod(from: string, to: string): Promise<Order[]> { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.createWithItems (lab3/fixtures/sqlite-order.repository.ts:11:96)
+      at Object.<anonymous> (lab3/tests/sqlite-order.spec.ts:29:22)
+
+  ● LOC-28 existing order port + SQLite › TC-28: deleting an order removes its history
+
+    Not implemented
+
+       9 |   async findManyByCustomerId(id: UUID): Promise<Order[]> { throw new Error('Not implemented'); }
+      10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+    > 11 |   async createWithItems(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+         |                                                                                                ^
+      12 |   async saveWithHistory(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+      13 |   async delete(id: UUID): Promise<void> { throw new Error('Not implemented'); }
+      14 |   async findByPeriod(from: string, to: string): Promise<Order[]> { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.createWithItems (lab3/fixtures/sqlite-order.repository.ts:11:96)
+      at Object.<anonymous> (lab3/tests/sqlite-order.spec.ts:38:22)
+
+  ● LOC-28 existing order port + SQLite › TC-29: period query includes both boundaries and sorts by date/id
+
+    Not implemented
+
+       9 |   async findManyByCustomerId(id: UUID): Promise<Order[]> { throw new Error('Not implemented'); }
+      10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+    > 11 |   async createWithItems(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+         |                                                                                                ^
+      12 |   async saveWithHistory(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+      13 |   async delete(id: UUID): Promise<void> { throw new Error('Not implemented'); }
+      14 |   async findByPeriod(from: string, to: string): Promise<Order[]> { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.createWithItems (lab3/fixtures/sqlite-order.repository.ts:11:96)
+      at Object.<anonymous> (lab3/tests/sqlite-order.spec.ts:49:66)
+
+  ● LOC-28 existing order port + SQLite › repository implements customer and restaurant queries with status filters
+
+    Not implemented
+
+       9 |   async findManyByCustomerId(id: UUID): Promise<Order[]> { throw new Error('Not implemented'); }
+      10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+    > 11 |   async createWithItems(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+         |                                                                                                ^
+      12 |   async saveWithHistory(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+      13 |   async delete(id: UUID): Promise<void> { throw new Error('Not implemented'); }
+      14 |   async findByPeriod(from: string, to: string): Promise<Order[]> { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.createWithItems (lab3/fixtures/sqlite-order.repository.ts:11:96)
+      at Object.<anonymous> (lab3/tests/sqlite-order.spec.ts:55:22)
+
+  ● LOC-28 existing order port + SQLite › TC-30: history write failure rolls back the created order
+
+    Not implemented
+
+       5 | // Test adapter for the EXISTING application port, not a production DB replacement.
+       6 | export class SqliteOrderRepository implements OrderRepository {
+    >  7 |   async findById(id: UUID): Promise<Order | null> { throw new Error('Not implemented'); }
+         |                                                           ^
+       8 |   async findByPublicCode(code: string): Promise<Order | null> { throw new Error('Not implemented'); }
+       9 |   async findManyByCustomerId(id: UUID): Promise<Order[]> { throw new Error('Not implemented'); }
+      10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.findById (lab3/fixtures/sqlite-order.repository.ts:7:59)
+      at Object.<anonymous> (lab3/tests/sqlite-order.spec.ts:65:29)
+
+  ● LOC-28 existing order port + SQLite › history failure rolls back a status update
+
+    Not implemented
+
+       9 |   async findManyByCustomerId(id: UUID): Promise<Order[]> { throw new Error('Not implemented'); }
+      10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+    > 11 |   async createWithItems(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+         |                                                                                                ^
+      12 |   async saveWithHistory(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+      13 |   async delete(id: UUID): Promise<void> { throw new Error('Not implemented'); }
+      14 |   async findByPeriod(from: string, to: string): Promise<Order[]> { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.createWithItems (lab3/fixtures/sqlite-order.repository.ts:11:96)
+      at Object.<anonymous> (lab3/tests/sqlite-order.spec.ts:71:22)
+
+  ● LOC-28 existing order port + SQLite › updating a missing order fails and close is idempotent
+
+    expect(received).rejects.toThrow(expected)
+
+    Expected substring: "Order not found"
+    Received message:   "Not implemented"
+
+          10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+          11 |   async createWithItems(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+        > 12 |   async saveWithHistory(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+             |                                                                                                ^
+          13 |   async delete(id: UUID): Promise<void> { throw new Error('Not implemented'); }
+          14 |   async findByPeriod(from: string, to: string): Promise<Order[]> { throw new Error('Not implemented'); }
+          15 |   historyCount(id: UUID): number { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.saveWithHistory (lab3/fixtures/sqlite-order.repository.ts:12:96)
+      at Object.<anonymous> (lab3/tests/sqlite-order.spec.ts:79:29)
+      at Object.toThrow (node_modules/expect/build/index.js:2155:20)
+      at Object.<anonymous> (lab3/tests/sqlite-order.spec.ts:79:77)
+
+  ● LOC-28 existing order port + SQLite › TC-31: existing CreateOrderUseCase -> OrderRepository -> real SQLite
+
+    Not implemented
+
+       9 |   async findManyByCustomerId(id: UUID): Promise<Order[]> { throw new Error('Not implemented'); }
+      10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+    > 11 |   async createWithItems(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+         |                                                                                                ^
+      12 |   async saveWithHistory(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+      13 |   async delete(id: UUID): Promise<void> { throw new Error('Not implemented'); }
+      14 |   async findByPeriod(from: string, to: string): Promise<Order[]> { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.createWithItems (lab3/fixtures/sqlite-order.repository.ts:11:96)
+      at CreateOrderUseCase.execute (src/modules/orders/application/use-cases/create-order/create-order.use-case.ts:183:36)
+      at Object.<anonymous> (lab3/tests/sqlite-order.spec.ts:103:20)
+
+  ● LOC-28 existing order port + SQLite › TC-32: empty basket creates no order or status event
+
+    Not implemented
+
+       7 |   async findById(id: UUID): Promise<Order | null> { throw new Error('Not implemented'); }
+       8 |   async findByPublicCode(code: string): Promise<Order | null> { throw new Error('Not implemented'); }
+    >  9 |   async findManyByCustomerId(id: UUID): Promise<Order[]> { throw new Error('Not implemented'); }
+         |                                                                  ^
+      10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+      11 |   async createWithItems(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+      12 |   async saveWithHistory(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.findManyByCustomerId (lab3/fixtures/sqlite-order.repository.ts:9:66)
+      at Object.<anonymous> (lab3/tests/sqlite-order.spec.ts:116:29)
+
+  ● LOC-28 existing order port + SQLite › TC-33: invalid quantity 0 never persists
+
+    Not implemented
+
+       7 |   async findById(id: UUID): Promise<Order | null> { throw new Error('Not implemented'); }
+       8 |   async findByPublicCode(code: string): Promise<Order | null> { throw new Error('Not implemented'); }
+    >  9 |   async findManyByCustomerId(id: UUID): Promise<Order[]> { throw new Error('Not implemented'); }
+         |                                                                  ^
+      10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+      11 |   async createWithItems(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+      12 |   async saveWithHistory(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.findManyByCustomerId (lab3/fixtures/sqlite-order.repository.ts:9:66)
+      at lab3/tests/sqlite-order.spec.ts:123:29
+
+  ● LOC-28 existing order port + SQLite › TC-33: invalid quantity -1 never persists
+
+    Not implemented
+
+       7 |   async findById(id: UUID): Promise<Order | null> { throw new Error('Not implemented'); }
+       8 |   async findByPublicCode(code: string): Promise<Order | null> { throw new Error('Not implemented'); }
+    >  9 |   async findManyByCustomerId(id: UUID): Promise<Order[]> { throw new Error('Not implemented'); }
+         |                                                                  ^
+      10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+      11 |   async createWithItems(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+      12 |   async saveWithHistory(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.findManyByCustomerId (lab3/fixtures/sqlite-order.repository.ts:9:66)
+      at lab3/tests/sqlite-order.spec.ts:123:29
+
+  ● LOC-28 existing order port + SQLite › TC-33: invalid quantity 1.5 never persists
+
+    Not implemented
+
+       7 |   async findById(id: UUID): Promise<Order | null> { throw new Error('Not implemented'); }
+       8 |   async findByPublicCode(code: string): Promise<Order | null> { throw new Error('Not implemented'); }
+    >  9 |   async findManyByCustomerId(id: UUID): Promise<Order[]> { throw new Error('Not implemented'); }
+         |                                                                  ^
+      10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+      11 |   async createWithItems(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+      12 |   async saveWithHistory(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.findManyByCustomerId (lab3/fixtures/sqlite-order.repository.ts:9:66)
+      at lab3/tests/sqlite-order.spec.ts:123:29
+
+  ● LOC-28 existing order port + SQLite › TC-33: invalid quantity NaN never persists
+
+    Not implemented
+
+       7 |   async findById(id: UUID): Promise<Order | null> { throw new Error('Not implemented'); }
+       8 |   async findByPublicCode(code: string): Promise<Order | null> { throw new Error('Not implemented'); }
+    >  9 |   async findManyByCustomerId(id: UUID): Promise<Order[]> { throw new Error('Not implemented'); }
+         |                                                                  ^
+      10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+      11 |   async createWithItems(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+      12 |   async saveWithHistory(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.findManyByCustomerId (lab3/fixtures/sqlite-order.repository.ts:9:66)
+      at lab3/tests/sqlite-order.spec.ts:123:29
+
+  ● LOC-28 existing order port + SQLite › TC-33: invalid quantity Infinity never persists
+
+    Not implemented
+
+       7 |   async findById(id: UUID): Promise<Order | null> { throw new Error('Not implemented'); }
+       8 |   async findByPublicCode(code: string): Promise<Order | null> { throw new Error('Not implemented'); }
+    >  9 |   async findManyByCustomerId(id: UUID): Promise<Order[]> { throw new Error('Not implemented'); }
+         |                                                                  ^
+      10 |   async findManyByRestaurantId(id: UUID, filters?: OrderListFilters): Promise<Order[]> { throw new Error('Not implemented'); }
+      11 |   async createWithItems(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+      12 |   async saveWithHistory(order: Order, history: OrderStatusHistoryInput): Promise<void> { throw new Error('Not implemented'); }
+
+      at SqliteOrderRepository.findManyByCustomerId (lab3/fixtures/sqlite-order.repository.ts:9:66)
+      at lab3/tests/sqlite-order.spec.ts:123:29
+
+Test Suites: 1 failed, 1 total
+Tests:       15 failed, 15 total
+Snapshots:   0 total
+Time:        0.82 s
+Ran all test suites within paths "lab3/tests/sqlite-order.spec.ts".

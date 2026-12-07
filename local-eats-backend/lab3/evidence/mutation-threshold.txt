@@ -20,5 +20,5 @@ FAIL lab3/tests/delivery-offer.spec.ts
 Test Suites: 1 failed, 1 total
 Tests:       1 failed, 10 passed, 11 total
 Snapshots:   0 total
-Time:        0.43 s, estimated 1 s
+Time:        0.465 s, estimated 1 s
 Ran all test suites within paths "lab3/tests/delivery-offer.spec.ts".

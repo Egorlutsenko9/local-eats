@@ -1,0 +1,23 @@
+FAIL lab3/tests/existing-domain.spec.ts
+  ● existing LocalEats pure behavior › invalid names produce a client validation error instead of HTTP 500
+
+    expect(received).toBeInstanceOf(expected)
+
+    Expected constructor: DomainError
+    Received constructor: Error
+
+      68 |       throw new Error('Expected a validation error');
+      69 |     } catch (error) {
+    > 70 |       expect(error).toBeInstanceOf(DomainError);
+         |                     ^
+      71 |       const response = new DomainExceptionMapper().map(error as DomainError);
+      72 |       expect(response.statusCode).toBe(400);
+      73 |       expect(response.code).toBe('INVALID_CUSTOMER_DISPLAY_NAME');
+
+      at Object.<anonymous> (lab3/tests/existing-domain.spec.ts:70:21)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 19 passed, 20 total
+Snapshots:   0 total
+Time:        0.856 s, estimated 1 s
+Ran all test suites within paths "lab3/tests/existing-domain.spec.ts".

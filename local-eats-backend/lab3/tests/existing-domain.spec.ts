@@ -1,6 +1,8 @@
 import { OrderItem } from '../../src/modules/orders/domain/entities/order-item.entity';
 import { CustomerDisplayName } from '../../src/modules/customers/domain/value-objects/customer-display-name.vo';
 import { UUID } from '../../src/shared/domain/value-objects/uuid.vo';
+import { DomainError } from '../../src/shared/domain/errors/domain.error';
+import { DomainExceptionMapper } from '../../src/shared/infrastructure/http/mappers/domain-exception.mapper';
 
 const id = UUID.create('00000000-0000-4000-8000-000000000001');
 
@@ -58,5 +60,17 @@ describe('existing LocalEats pure behavior', () => {
     const savedName = CustomerDisplayName.create('Олена Петренко');
     expect(() => CustomerDisplayName.create('123')).toThrow('must not contain digits');
     expect(savedName.value).toBe('Олена Петренко');
+  });
+
+  test('invalid names produce a client validation error instead of HTTP 500', () => {
+    try {
+      CustomerDisplayName.create('Олена2');
+      throw new Error('Expected a validation error');
+    } catch (error) {
+      expect(error).toBeInstanceOf(DomainError);
+      const response = new DomainExceptionMapper().map(error as DomainError);
+      expect(response.statusCode).toBe(400);
+      expect(response.code).toBe('INVALID_CUSTOMER_DISPLAY_NAME');
+    }
   });
 });

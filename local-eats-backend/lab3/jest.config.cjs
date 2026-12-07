@@ -10,6 +10,8 @@ module.exports = {
     'src/modules/customers/domain/value-objects/customer-display-name.vo.ts',
     'src/modules/notifications/application/event-handlers/on-order-status-changed.handler.ts',
     'lab3/fixtures/sqlite-delivery-offer.repository.ts',
+    'lab3/fixtures/sqlite-order.repository.ts',
+    'src/modules/customers/domain/errors/invalid-customer-display-name.error.ts',
   ],
   coverageDirectory: '<rootDir>/lab3/coverage',
   coverageReporters: ['text', 'html', 'json-summary', 'lcov'],
