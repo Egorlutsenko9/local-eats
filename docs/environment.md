@@ -1,9 +1,9 @@
 # Середовище лабораторної 3
 
-- ОС розробки: Windows; точну версію збережено у lab3/evidence/environment.txt.
-- Node.js 24.21.0, TypeScript, Jest 30, ts-jest 29; точні версії з package-lock.json.
-- Модуль: local-eats-backend, базовий коміт 877016c.
-- Редактор виконання: Codex desktop; CLI-запуск не залежить від IDE.
-- Основна БД застосунку: PostgreSQL/Prisma. Навчальний адаптер: Node SQLite :memory:.
-- Друге середовище: Linux Docker; фактичні результати буде збережено в lab3/evidence/linux.txt.
-- Робота виконана агентом за дорученням Назарія Козинця. Участь інших студентів і ротацію ролей у цій роботі не підтверджено.
+- Windows 11; Node.js 24.21.0; npm 11.21.3.
+- TypeScript 5.9.3; Jest 30.3.0; ts-jest 29.4.9; mock: jest.fn; coverage: Jest/Istanbul.
+- Редактор: Codex desktop 26.1201.5006.0, запуск із командного рядка.
+- Linux Docker: Node.js 24.14.0; залежності з того самого package-lock.json.
+- Production: Prisma/PostgreSQL. Навчальні SQLite :memory: адаптери для існуючого порту OrderRepository та нової пропозиції доставки.
+- Фінальні докази: local-eats-backend/lab3/evidence/acceptance-final.txt і linux-20261207.txt.
+- Робота виконана з Codex за дорученням Назарія Козинця. Фактичну участь інших студентів і ротацію ролей ще потрібно підтвердити.
