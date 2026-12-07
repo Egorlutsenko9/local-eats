@@ -1,0 +1,318 @@
+[Nest] 16556  - 12/07/2026, 2:15:49 PM    WARN [OnOrderStatusChangedHandler] OrderStatusChangedEvent: order info not found for orderId=order-1
+[Nest] 16556  - 12/07/2026, 2:15:49 PM    WARN [OnOrderStatusChangedHandler] OrderStatusChangedEvent: order info not found for orderId=order-1
+[Nest] 16556  - 12/07/2026, 2:15:49 PM    WARN [OnOrderStatusChangedHandler] OrderStatusChangedEvent: order info not found for orderId=order-1
+[Nest] 16556  - 12/07/2026, 2:15:49 PM    WARN [OnOrderStatusChangedHandler] OrderStatusChangedEvent: order info not found for orderId=order-1
+[Nest] 16556  - 12/07/2026, 2:15:49 PM    WARN [OnOrderStatusChangedHandler] OrderStatusChangedEvent: order info not found for orderId=order-1
+[Nest] 16556  - 12/07/2026, 2:15:49 PM    WARN [OnOrderStatusChangedHandler] OrderStatusChangedEvent: order info not found for orderId=order-1
+[Nest] 16556  - 12/07/2026, 2:15:49 PM    WARN [OnOrderStatusChangedHandler] OrderStatusChangedEvent: order info not found for orderId=order-1
+[Nest] 16556  - 12/07/2026, 2:15:49 PM    WARN [OnOrderStatusChangedHandler] OrderStatusChangedEvent: order info not found for orderId=order-1
+[Nest] 16556  - 12/07/2026, 2:15:49 PM    WARN [OnOrderStatusChangedHandler] OrderStatusChangedEvent: order info not found for orderId=order-1
+[Nest] 16556  - 12/07/2026, 2:15:49 PM    WARN [OnOrderStatusChangedHandler] OrderStatusChangedEvent: order info not found for orderId=order-1
+[Nest] 16556  - 12/07/2026, 2:15:49 PM    WARN [OnOrderStatusChangedHandler] OrderStatusChangedEvent: order info not found for orderId=order-1
+FAIL lab3/tests/status-notification.spec.ts
+  ● LOC-29 status notification › TC-25: unchanged status CREATED produces no notification
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: "order-1"
+
+      15 |     await handler.handle(new OrderStatusChangedEvent('order-1', '2481', 'customer-1', 'restaurant-1', status, status, 'actor-1'));
+      16 |     expect(notification.execute).not.toHaveBeenCalled();
+    > 17 |     expect(reader.getOrderPaymentInfo).not.toHaveBeenCalled();
+         |                                            ^
+      18 |   });
+      19 |
+      20 |   test('TC-12: changed status creates one notification with the correct payload', async () => {
+
+      at lab3/tests/status-notification.spec.ts:17:44
+
+  ● LOC-29 status notification › TC-25: unchanged status ACCEPTED_BY_RESTAURANT produces no notification
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: "order-1"
+
+      15 |     await handler.handle(new OrderStatusChangedEvent('order-1', '2481', 'customer-1', 'restaurant-1', status, status, 'actor-1'));
+      16 |     expect(notification.execute).not.toHaveBeenCalled();
+    > 17 |     expect(reader.getOrderPaymentInfo).not.toHaveBeenCalled();
+         |                                            ^
+      18 |   });
+      19 |
+      20 |   test('TC-12: changed status creates one notification with the correct payload', async () => {
+
+      at lab3/tests/status-notification.spec.ts:17:44
+
+  ● LOC-29 status notification › TC-25: unchanged status REJECTED_BY_RESTAURANT produces no notification
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: "order-1"
+
+      15 |     await handler.handle(new OrderStatusChangedEvent('order-1', '2481', 'customer-1', 'restaurant-1', status, status, 'actor-1'));
+      16 |     expect(notification.execute).not.toHaveBeenCalled();
+    > 17 |     expect(reader.getOrderPaymentInfo).not.toHaveBeenCalled();
+         |                                            ^
+      18 |   });
+      19 |
+      20 |   test('TC-12: changed status creates one notification with the correct payload', async () => {
+
+      at lab3/tests/status-notification.spec.ts:17:44
+
+  ● LOC-29 status notification › TC-25: unchanged status PREPARING produces no notification
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: "order-1"
+
+      15 |     await handler.handle(new OrderStatusChangedEvent('order-1', '2481', 'customer-1', 'restaurant-1', status, status, 'actor-1'));
+      16 |     expect(notification.execute).not.toHaveBeenCalled();
+    > 17 |     expect(reader.getOrderPaymentInfo).not.toHaveBeenCalled();
+         |                                            ^
+      18 |   });
+      19 |
+      20 |   test('TC-12: changed status creates one notification with the correct payload', async () => {
+
+      at lab3/tests/status-notification.spec.ts:17:44
+
+  ● LOC-29 status notification › TC-25: unchanged status READY_FOR_PICKUP produces no notification
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: "order-1"
+
+      15 |     await handler.handle(new OrderStatusChangedEvent('order-1', '2481', 'customer-1', 'restaurant-1', status, status, 'actor-1'));
+      16 |     expect(notification.execute).not.toHaveBeenCalled();
+    > 17 |     expect(reader.getOrderPaymentInfo).not.toHaveBeenCalled();
+         |                                            ^
+      18 |   });
+      19 |
+      20 |   test('TC-12: changed status creates one notification with the correct payload', async () => {
+
+      at lab3/tests/status-notification.spec.ts:17:44
+
+  ● LOC-29 status notification › TC-25: unchanged status ASSIGNED_TO_COURIER produces no notification
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: "order-1"
+
+      15 |     await handler.handle(new OrderStatusChangedEvent('order-1', '2481', 'customer-1', 'restaurant-1', status, status, 'actor-1'));
+      16 |     expect(notification.execute).not.toHaveBeenCalled();
+    > 17 |     expect(reader.getOrderPaymentInfo).not.toHaveBeenCalled();
+         |                                            ^
+      18 |   });
+      19 |
+      20 |   test('TC-12: changed status creates one notification with the correct payload', async () => {
+
+      at lab3/tests/status-notification.spec.ts:17:44
+
+  ● LOC-29 status notification › TC-25: unchanged status PICKED_UP produces no notification
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: "order-1"
+
+      15 |     await handler.handle(new OrderStatusChangedEvent('order-1', '2481', 'customer-1', 'restaurant-1', status, status, 'actor-1'));
+      16 |     expect(notification.execute).not.toHaveBeenCalled();
+    > 17 |     expect(reader.getOrderPaymentInfo).not.toHaveBeenCalled();
+         |                                            ^
+      18 |   });
+      19 |
+      20 |   test('TC-12: changed status creates one notification with the correct payload', async () => {
+
+      at lab3/tests/status-notification.spec.ts:17:44
+
+  ● LOC-29 status notification › TC-25: unchanged status DELIVERING produces no notification
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: "order-1"
+
+      15 |     await handler.handle(new OrderStatusChangedEvent('order-1', '2481', 'customer-1', 'restaurant-1', status, status, 'actor-1'));
+      16 |     expect(notification.execute).not.toHaveBeenCalled();
+    > 17 |     expect(reader.getOrderPaymentInfo).not.toHaveBeenCalled();
+         |                                            ^
+      18 |   });
+      19 |
+      20 |   test('TC-12: changed status creates one notification with the correct payload', async () => {
+
+      at lab3/tests/status-notification.spec.ts:17:44
+
+  ● LOC-29 status notification › TC-25: unchanged status DELIVERED produces no notification
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: "order-1"
+
+      15 |     await handler.handle(new OrderStatusChangedEvent('order-1', '2481', 'customer-1', 'restaurant-1', status, status, 'actor-1'));
+      16 |     expect(notification.execute).not.toHaveBeenCalled();
+    > 17 |     expect(reader.getOrderPaymentInfo).not.toHaveBeenCalled();
+         |                                            ^
+      18 |   });
+      19 |
+      20 |   test('TC-12: changed status creates one notification with the correct payload', async () => {
+
+      at lab3/tests/status-notification.spec.ts:17:44
+
+  ● LOC-29 status notification › TC-25: unchanged status CANCELLED produces no notification
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: "order-1"
+
+      15 |     await handler.handle(new OrderStatusChangedEvent('order-1', '2481', 'customer-1', 'restaurant-1', status, status, 'actor-1'));
+      16 |     expect(notification.execute).not.toHaveBeenCalled();
+    > 17 |     expect(reader.getOrderPaymentInfo).not.toHaveBeenCalled();
+         |                                            ^
+      18 |   });
+      19 |
+      20 |   test('TC-12: changed status creates one notification with the correct payload', async () => {
+
+      at lab3/tests/status-notification.spec.ts:17:44
+
+  ● LOC-29 status notification › TC-25: unchanged status PROBLEM produces no notification
+
+    expect(jest.fn()).not.toHaveBeenCalled()
+
+    Expected number of calls: 0
+    Received number of calls: 1
+
+    1: "order-1"
+
+      15 |     await handler.handle(new OrderStatusChangedEvent('order-1', '2481', 'customer-1', 'restaurant-1', status, status, 'actor-1'));
+      16 |     expect(notification.execute).not.toHaveBeenCalled();
+    > 17 |     expect(reader.getOrderPaymentInfo).not.toHaveBeenCalled();
+         |                                            ^
+      18 |   });
+      19 |
+      20 |   test('TC-12: changed status creates one notification with the correct payload', async () => {
+
+      at lab3/tests/status-notification.spec.ts:17:44
+
+FAIL lab3/tests/existing-domain.spec.ts
+  ● existing LocalEats pure behavior › TC-23: rejects digits in display name 123
+
+    expect(received).toThrow(expected)
+
+    Expected substring: "must not contain digits"
+
+    Received function did not throw
+
+      46 |
+      47 |   test.each(['123', 'Олена2', 'Марія٣', 'Іван４'])('TC-23: rejects digits in display name %s', name => {
+    > 48 |     expect(() => CustomerDisplayName.create(name)).toThrow('must not contain digits');
+         |                                                    ^
+      49 |   });
+      50 |
+      51 |   test.each(['Олена Коваль', 'Марія-Анна', "Лук’ян", "О’Коннор"])(
+
+      at lab3/tests/existing-domain.spec.ts:48:52
+
+  ● existing LocalEats pure behavior › TC-23: rejects digits in display name Олена2
+
+    expect(received).toThrow(expected)
+
+    Expected substring: "must not contain digits"
+
+    Received function did not throw
+
+      46 |
+      47 |   test.each(['123', 'Олена2', 'Марія٣', 'Іван４'])('TC-23: rejects digits in display name %s', name => {
+    > 48 |     expect(() => CustomerDisplayName.create(name)).toThrow('must not contain digits');
+         |                                                    ^
+      49 |   });
+      50 |
+      51 |   test.each(['Олена Коваль', 'Марія-Анна', "Лук’ян", "О’Коннор"])(
+
+      at lab3/tests/existing-domain.spec.ts:48:52
+
+  ● existing LocalEats pure behavior › TC-23: rejects digits in display name Марія٣
+
+    expect(received).toThrow(expected)
+
+    Expected substring: "must not contain digits"
+
+    Received function did not throw
+
+      46 |
+      47 |   test.each(['123', 'Олена2', 'Марія٣', 'Іван４'])('TC-23: rejects digits in display name %s', name => {
+    > 48 |     expect(() => CustomerDisplayName.create(name)).toThrow('must not contain digits');
+         |                                                    ^
+      49 |   });
+      50 |
+      51 |   test.each(['Олена Коваль', 'Марія-Анна', "Лук’ян", "О’Коннор"])(
+
+      at lab3/tests/existing-domain.spec.ts:48:52
+
+  ● existing LocalEats pure behavior › TC-23: rejects digits in display name Іван４
+
+    expect(received).toThrow(expected)
+
+    Expected substring: "must not contain digits"
+
+    Received function did not throw
+
+      46 |
+      47 |   test.each(['123', 'Олена2', 'Марія٣', 'Іван４'])('TC-23: rejects digits in display name %s', name => {
+    > 48 |     expect(() => CustomerDisplayName.create(name)).toThrow('must not contain digits');
+         |                                                    ^
+      49 |   });
+      50 |
+      51 |   test.each(['Олена Коваль', 'Марія-Анна', "Лук’ян", "О’Коннор"])(
+
+      at lab3/tests/existing-domain.spec.ts:48:52
+
+  ● existing LocalEats pure behavior › TC-24: rejecting an invalid edit preserves the saved name
+
+    expect(received).toThrow(expected)
+
+    Expected substring: "must not contain digits"
+
+    Received function did not throw
+
+      57 |   test('TC-24: rejecting an invalid edit preserves the saved name', () => {
+      58 |     const savedName = CustomerDisplayName.create('Олена Петренко');
+    > 59 |     expect(() => CustomerDisplayName.create('123')).toThrow('must not contain digits');
+         |                                                     ^
+      60 |     expect(savedName.value).toBe('Олена Петренко');
+      61 |   });
+      62 | });
+
+      at Object.<anonymous> (lab3/tests/existing-domain.spec.ts:59:53)
+
+
+Test Suites: 2 failed, 3 passed, 5 total
+Tests:       16 failed, 46 passed, 62 total
+Snapshots:   0 total
+Time:        0.813 s, estimated 2 s
+Ran all test suites.

@@ -44,7 +44,19 @@ describe('existing LocalEats pure behavior', () => {
     expect(() => CustomerDisplayName.create('Я'.repeat(101))).toThrow('must not exceed 100');
   });
 
-  test('documents the current backend contract: digits are accepted', () => {
-    expect(CustomerDisplayName.create('123').value).toBe('123');
+  test.each(['123', 'Олена2', 'Марія٣', 'Іван４'])('TC-23: rejects digits in display name %s', name => {
+    expect(() => CustomerDisplayName.create(name)).toThrow('must not contain digits');
+  });
+
+  test.each(['Олена Коваль', 'Марія-Анна', "Лук’ян", "О’Коннор"])(
+    'accepts a valid name with spaces, hyphens or apostrophes: %s', name => {
+      expect(CustomerDisplayName.create(name).value).toBe(name);
+    },
+  );
+
+  test('TC-24: rejecting an invalid edit preserves the saved name', () => {
+    const savedName = CustomerDisplayName.create('Олена Петренко');
+    expect(() => CustomerDisplayName.create('123')).toThrow('must not contain digits');
+    expect(savedName.value).toBe('Олена Петренко');
   });
 });

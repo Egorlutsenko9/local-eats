@@ -6,7 +6,16 @@ import type { CreateNotificationUseCase } from '../../src/modules/notifications/
 import { Logger } from '@nestjs/common';
 
 describe('LOC-29 status notification', () => {
-  const event = () => new OrderStatusChangedEvent('order-1', '2481', 'customer-1', 'restaurant-1', OrderStatus.ACCEPTED, OrderStatus.PREPARING, 'actor-1');
+  const event = () => new OrderStatusChangedEvent('order-1', '2481', 'customer-1', 'restaurant-1', OrderStatus.ACCEPTED_BY_RESTAURANT, OrderStatus.PREPARING, 'actor-1');
+
+  test.each(Object.values(OrderStatus))('TC-25: unchanged status %s produces no notification', async status => {
+    const reader = { getOrderPaymentInfo: jest.fn() };
+    const notification = { execute: jest.fn() };
+    const handler = new OnOrderStatusChangedHandler(reader as unknown as OrderPaymentReader, notification as unknown as CreateNotificationUseCase);
+    await handler.handle(new OrderStatusChangedEvent('order-1', '2481', 'customer-1', 'restaurant-1', status, status, 'actor-1'));
+    expect(notification.execute).not.toHaveBeenCalled();
+    expect(reader.getOrderPaymentInfo).not.toHaveBeenCalled();
+  });
 
   test('TC-12: changed status creates one notification with the correct payload', async () => {
     const reader = { getOrderPaymentInfo: jest.fn().mockResolvedValue({ customerUserId: 'user-1' }) };
