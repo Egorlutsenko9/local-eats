@@ -22,6 +22,10 @@ export class CustomerDisplayName extends ValueObject<CustomerDisplayNameProps> {
             throw new Error(`Display name must not exceed ${CustomerDisplayName.MAX_LENGTH} characters`);
         }
 
+        if (/\p{Nd}/u.test(trimmed)) {
+            throw new Error('Display name must not contain digits');
+        }
+
         return new CustomerDisplayName({ value: trimmed });
     }
 
