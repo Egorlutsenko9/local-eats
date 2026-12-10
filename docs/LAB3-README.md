@@ -27,7 +27,7 @@ npm run lab3:verify
 ```sh
 docker build -f lab3/Dockerfile -t localeats-lab3 . && docker run --rm localeats-lab3
 ```
-У PowerShell 7 команда така сама; в Windows PowerShell 5 запускайте дві частини окремо. Dockerfile встановлює залежності за lock-файлом. Linux-тести фактично виконані; GitHub Actions лише підготовлено, віддаленого запуску поки немає.
+У PowerShell 7 команда така сама; в Windows PowerShell 5 запускайте дві частини окремо. Dockerfile встановлює залежності за lock-файлом. Linux-тести фактично виконані. GitHub Actions запущено 10.12.2026: Windows та Ubuntu успішні, macOS на момент оновлення в черзі (коміт e33fcc8, запуск 48576305157).
 
 ## Наявний повний бекенд
 ```sh
@@ -70,3 +70,7 @@ npm run lab3:test -- --runTestsByPath lab3/tests/existing-domain.spec.ts -t TC-1
 - SqliteOrderRepository реалізує наявний порт OrderRepository і використовує наявні мапери Order. Перевірено реальний CreateOrderUseCase, CRUD, період, історію та rollback. Production Prisma/PostgreSQL не підмінено.
 - Фінальні журнали: acceptance-final.txt, backend-20261207.txt, build-20261207.txt, linux-20261207.txt. Старі журнали з 43 тестами — історичні, не поточний результат.
 - Для Jira й фактичної командної частини див. docs/next-steps.md.
+
+## Публікація 10.12.2026
+Код: https://github.com/NazarKozynets/local-eats/tree/codex/lab3-automated-testing.
+Pull request: https://github.com/Egorlutsenko9/local-eats/pull/1.

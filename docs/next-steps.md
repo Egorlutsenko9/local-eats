@@ -30,4 +30,4 @@
 
 ## Публікація
 
-Прямий push у Egorlutsenko9/local-eats перевірено 10.12.2026: 403 для NazarKozynets. Підготовлено публікацію через форк після входу користувача у GitHub. До підтвердження віддаленої гілки локальний код не слід вважати опублікованим.
+Код опубліковано 10.12.2026: https://github.com/NazarKozynets/local-eats/tree/codex/lab3-automated-testing. Створено pull request №1: https://github.com/Egorlutsenko9/local-eats/pull/1. Єгору як власнику потрібно перевірити та прийняти PR після командного рев’ю; до прийняття main командного репозиторію не містить цих змін.
