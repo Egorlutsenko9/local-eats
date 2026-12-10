@@ -7,7 +7,7 @@ export class CustomerProfileMapper {
         return CustomerProfile.restore({
             id: UUID.create(raw.id),
             userId: UUID.create(raw.userId),
-            displayName: raw.displayName ? CustomerDisplayName.create(raw.displayName) : null,
+            displayName: raw.displayName ? CustomerDisplayName.restore(raw.displayName) : null,
             avatarUrl: raw.avatarUrl ?? null,
             createdAt: raw.createdAt,
             updatedAt: raw.updatedAt,

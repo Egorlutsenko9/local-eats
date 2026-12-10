@@ -1,0 +1,6 @@
+node_modules
+coverage
+lab3/coverage
+lab3/evidence
+dist
+.env

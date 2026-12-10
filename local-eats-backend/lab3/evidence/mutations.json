@@ -1,0 +1,12 @@
+[
+  {
+    "name": "threshold",
+    "exitCode": 1,
+    "killed": true
+  },
+  {
+    "name": "total",
+    "exitCode": 1,
+    "killed": true
+  }
+]

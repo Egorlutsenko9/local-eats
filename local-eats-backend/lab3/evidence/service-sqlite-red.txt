@@ -1,0 +1,323 @@
+FAIL lab3/tests/delivery-offer-service.spec.ts
+  ● delivery offer service mock and stub › TC-14: eligible preview sends exactly one notification
+
+    Delivery offer preview is not implemented
+
+      11 |
+      12 |   async preview(command: PreviewDeliveryOfferCommand): Promise<DeliveryOfferRecord> {
+    > 13 |     throw new Error('Delivery offer preview is not implemented');
+         |           ^
+      14 |   }
+      15 | }
+      16 |
+
+      at DeliveryOfferService.preview (src/modules/orders/application/services/delivery-offer.service.ts:13:11)
+      at Object.<anonymous> (lab3/tests/delivery-offer-service.spec.ts:16:19)
+
+  ● delivery offer service mock and stub › TC-15: notification contains the intended customer and message
+
+    Delivery offer preview is not implemented
+
+      11 |
+      12 |   async preview(command: PreviewDeliveryOfferCommand): Promise<DeliveryOfferRecord> {
+    > 13 |     throw new Error('Delivery offer preview is not implemented');
+         |           ^
+      14 |   }
+      15 | }
+      16 |
+
+      at DeliveryOfferService.preview (src/modules/orders/application/services/delivery-offer.service.ts:13:11)
+      at Object.<anonymous> (lab3/tests/delivery-offer-service.spec.ts:21:19)
+
+  ● delivery offer service mock and stub › TC-16: below threshold does not notify
+
+    Delivery offer preview is not implemented
+
+      11 |
+      12 |   async preview(command: PreviewDeliveryOfferCommand): Promise<DeliveryOfferRecord> {
+    > 13 |     throw new Error('Delivery offer preview is not implemented');
+         |           ^
+      14 |   }
+      15 | }
+      16 |
+
+      at DeliveryOfferService.preview (src/modules/orders/application/services/delivery-offer.service.ts:13:11)
+      at Object.<anonymous> (lab3/tests/delivery-offer-service.spec.ts:26:34)
+
+  ● delivery offer service mock and stub › TC-17: repository error stub propagates without notification
+
+    expect(received).rejects.toThrow(expected)
+
+    Expected substring: "storage offline"
+    Received message:   "Delivery offer preview is not implemented"
+
+          11 |
+          12 |   async preview(command: PreviewDeliveryOfferCommand): Promise<DeliveryOfferRecord> {
+        > 13 |     throw new Error('Delivery offer preview is not implemented');
+             |           ^
+          14 |   }
+          15 | }
+          16 |
+
+      at DeliveryOfferService.preview (src/modules/orders/application/services/delivery-offer.service.ts:13:11)
+      at Object.<anonymous> (lab3/tests/delivery-offer-service.spec.ts:34:26)
+      at Object.toThrow (node_modules/expect/build/index.js:2155:20)
+      at Object.<anonymous> (lab3/tests/delivery-offer-service.spec.ts:34:54)
+
+  ● delivery offer service mock and stub › saves the exact quote before notifying
+
+    Delivery offer preview is not implemented
+
+      11 |
+      12 |   async preview(command: PreviewDeliveryOfferCommand): Promise<DeliveryOfferRecord> {
+    > 13 |     throw new Error('Delivery offer preview is not implemented');
+         |           ^
+      14 |   }
+      15 | }
+      16 |
+
+      at DeliveryOfferService.preview (src/modules/orders/application/services/delivery-offer.service.ts:13:11)
+      at Object.<anonymous> (lab3/tests/delivery-offer-service.spec.ts:39:34)
+
+  ● delivery offer service mock and stub › invalid money does not write or notify
+
+    expect(received).rejects.toThrow(expected)
+
+    Expected constructor: RangeError
+    Received constructor: Error
+
+    Received message: "Delivery offer preview is not implemented"
+
+          11 |
+          12 |   async preview(command: PreviewDeliveryOfferCommand): Promise<DeliveryOfferRecord> {
+        > 13 |     throw new Error('Delivery offer preview is not implemented');
+             |           ^
+          14 |   }
+          15 | }
+          16 |
+
+      at DeliveryOfferService.preview (src/modules/orders/application/services/delivery-offer.service.ts:13:11)
+      at Object.<anonymous> (lab3/tests/delivery-offer-service.spec.ts:45:26)
+      at Object.toThrow (node_modules/expect/build/index.js:2155:20)
+      at Object.<anonymous> (lab3/tests/delivery-offer-service.spec.ts:45:74)
+
+  ● delivery offer service mock and stub › rejects invalid metadata {"id":""} before side effects
+
+    expect(received).rejects.toThrow(expected)
+
+    Expected constructor: RangeError
+    Received constructor: Error
+
+    Received message: "Delivery offer preview is not implemented"
+
+          11 |
+          12 |   async preview(command: PreviewDeliveryOfferCommand): Promise<DeliveryOfferRecord> {
+        > 13 |     throw new Error('Delivery offer preview is not implemented');
+             |           ^
+          14 |   }
+          15 | }
+          16 |
+
+      at DeliveryOfferService.preview (src/modules/orders/application/services/delivery-offer.service.ts:13:11)
+      at lab3/tests/delivery-offer-service.spec.ts:52:28
+      at Object.toThrow (node_modules/expect/build/index.js:2155:20)
+      at lab3/tests/delivery-offer-service.spec.ts:52:65
+
+  ● delivery offer service mock and stub › rejects invalid metadata {"customerId":" "} before side effects
+
+    expect(received).rejects.toThrow(expected)
+
+    Expected constructor: RangeError
+    Received constructor: Error
+
+    Received message: "Delivery offer preview is not implemented"
+
+          11 |
+          12 |   async preview(command: PreviewDeliveryOfferCommand): Promise<DeliveryOfferRecord> {
+        > 13 |     throw new Error('Delivery offer preview is not implemented');
+             |           ^
+          14 |   }
+          15 | }
+          16 |
+
+      at DeliveryOfferService.preview (src/modules/orders/application/services/delivery-offer.service.ts:13:11)
+      at lab3/tests/delivery-offer-service.spec.ts:52:28
+      at Object.toThrow (node_modules/expect/build/index.js:2155:20)
+      at lab3/tests/delivery-offer-service.spec.ts:52:65
+
+  ● delivery offer service mock and stub › rejects invalid metadata {"createdAt":"not-a-date"} before side effects
+
+    expect(received).rejects.toThrow(expected)
+
+    Expected constructor: RangeError
+    Received constructor: Error
+
+    Received message: "Delivery offer preview is not implemented"
+
+          11 |
+          12 |   async preview(command: PreviewDeliveryOfferCommand): Promise<DeliveryOfferRecord> {
+        > 13 |     throw new Error('Delivery offer preview is not implemented');
+             |           ^
+          14 |   }
+          15 | }
+          16 |
+
+      at DeliveryOfferService.preview (src/modules/orders/application/services/delivery-offer.service.ts:13:11)
+      at lab3/tests/delivery-offer-service.spec.ts:52:28
+      at Object.toThrow (node_modules/expect/build/index.js:2155:20)
+      at lab3/tests/delivery-offer-service.spec.ts:52:65
+
+  ● delivery offer service mock and stub › rejects invalid metadata {"createdAt":"2026-12-05"} before side effects
+
+    expect(received).rejects.toThrow(expected)
+
+    Expected constructor: RangeError
+    Received constructor: Error
+
+    Received message: "Delivery offer preview is not implemented"
+
+          11 |
+          12 |   async preview(command: PreviewDeliveryOfferCommand): Promise<DeliveryOfferRecord> {
+        > 13 |     throw new Error('Delivery offer preview is not implemented');
+             |           ^
+          14 |   }
+          15 | }
+          16 |
+
+      at DeliveryOfferService.preview (src/modules/orders/application/services/delivery-offer.service.ts:13:11)
+      at lab3/tests/delivery-offer-service.spec.ts:52:28
+      at Object.toThrow (node_modules/expect/build/index.js:2155:20)
+      at lab3/tests/delivery-offer-service.spec.ts:52:65
+
+  ● delivery offer service mock and stub › notification failure propagates after a successful save
+
+    expect(received).rejects.toThrow(expected)
+
+    Expected substring: "notifier offline"
+    Received message:   "Delivery offer preview is not implemented"
+
+          11 |
+          12 |   async preview(command: PreviewDeliveryOfferCommand): Promise<DeliveryOfferRecord> {
+        > 13 |     throw new Error('Delivery offer preview is not implemented');
+             |           ^
+          14 |   }
+          15 | }
+          16 |
+
+      at DeliveryOfferService.preview (src/modules/orders/application/services/delivery-offer.service.ts:13:11)
+      at Object.<anonymous> (lab3/tests/delivery-offer-service.spec.ts:59:26)
+      at Object.toThrow (node_modules/expect/build/index.js:2155:20)
+      at Object.<anonymous> (lab3/tests/delivery-offer-service.spec.ts:59:54)
+
+FAIL lab3/tests/sqlite-delivery-offer.spec.ts
+  ● SQLite :memory: quote history › TC-18: inserts and reads the complete record
+
+    Not implemented
+
+      3 | // Lab-only adapter; deliberately not registered in the production Nest module.
+      4 | export class SqliteDeliveryOfferRepository implements DeliveryOfferRepository {
+    > 5 |   async save(record: DeliveryOfferRecord): Promise<void> { throw new Error('Not implemented'); }
+        |                                                                  ^
+      6 |   async findById(id: string): Promise<DeliveryOfferRecord | null> { throw new Error('Not implemented'); }
+      7 |   async delete(id: string): Promise<void> { throw new Error('Not implemented'); }
+      8 |   async findByPeriod(from: string, to: string): Promise<DeliveryOfferRecord[]> { throw new Error('Not implemented'); }
+
+      at SqliteDeliveryOfferRepository.save (lab3/fixtures/sqlite-delivery-offer.repository.ts:5:66)
+      at Object.<anonymous> (lab3/tests/sqlite-delivery-offer.spec.ts:12:22)
+
+  ● SQLite :memory: quote history › TC-19: updates an existing quote
+
+    Not implemented
+
+      3 | // Lab-only adapter; deliberately not registered in the production Nest module.
+      4 | export class SqliteDeliveryOfferRepository implements DeliveryOfferRepository {
+    > 5 |   async save(record: DeliveryOfferRecord): Promise<void> { throw new Error('Not implemented'); }
+        |                                                                  ^
+      6 |   async findById(id: string): Promise<DeliveryOfferRecord | null> { throw new Error('Not implemented'); }
+      7 |   async delete(id: string): Promise<void> { throw new Error('Not implemented'); }
+      8 |   async findByPeriod(from: string, to: string): Promise<DeliveryOfferRecord[]> { throw new Error('Not implemented'); }
+
+      at SqliteDeliveryOfferRepository.save (lab3/fixtures/sqlite-delivery-offer.repository.ts:5:66)
+      at Object.<anonymous> (lab3/tests/sqlite-delivery-offer.spec.ts:17:22)
+
+  ● SQLite :memory: quote history › TC-20: deletes a record
+
+    Not implemented
+
+      3 | // Lab-only adapter; deliberately not registered in the production Nest module.
+      4 | export class SqliteDeliveryOfferRepository implements DeliveryOfferRepository {
+    > 5 |   async save(record: DeliveryOfferRecord): Promise<void> { throw new Error('Not implemented'); }
+        |                                                                  ^
+      6 |   async findById(id: string): Promise<DeliveryOfferRecord | null> { throw new Error('Not implemented'); }
+      7 |   async delete(id: string): Promise<void> { throw new Error('Not implemented'); }
+      8 |   async findByPeriod(from: string, to: string): Promise<DeliveryOfferRecord[]> { throw new Error('Not implemented'); }
+
+      at SqliteDeliveryOfferRepository.save (lab3/fixtures/sqlite-delivery-offer.repository.ts:5:66)
+      at Object.<anonymous> (lab3/tests/sqlite-delivery-offer.spec.ts:24:22)
+
+  ● SQLite :memory: quote history › TC-21: period boundaries are inclusive and sorted by UTC time then id
+
+    Not implemented
+
+      3 | // Lab-only adapter; deliberately not registered in the production Nest module.
+      4 | export class SqliteDeliveryOfferRepository implements DeliveryOfferRepository {
+    > 5 |   async save(record: DeliveryOfferRecord): Promise<void> { throw new Error('Not implemented'); }
+        |                                                                  ^
+      6 |   async findById(id: string): Promise<DeliveryOfferRecord | null> { throw new Error('Not implemented'); }
+      7 |   async delete(id: string): Promise<void> { throw new Error('Not implemented'); }
+      8 |   async findByPeriod(from: string, to: string): Promise<DeliveryOfferRecord[]> { throw new Error('Not implemented'); }
+
+      at SqliteDeliveryOfferRepository.save (lab3/fixtures/sqlite-delivery-offer.repository.ts:5:66)
+      at Object.<anonymous> (lab3/tests/sqlite-delivery-offer.spec.ts:30:22)
+
+  ● SQLite :memory: quote history › each test starts with an empty database
+
+    Not implemented
+
+      4 | export class SqliteDeliveryOfferRepository implements DeliveryOfferRepository {
+      5 |   async save(record: DeliveryOfferRecord): Promise<void> { throw new Error('Not implemented'); }
+    > 6 |   async findById(id: string): Promise<DeliveryOfferRecord | null> { throw new Error('Not implemented'); }
+        |                                                                           ^
+      7 |   async delete(id: string): Promise<void> { throw new Error('Not implemented'); }
+      8 |   async findByPeriod(from: string, to: string): Promise<DeliveryOfferRecord[]> { throw new Error('Not implemented'); }
+      9 |   close(): void {}
+
+      at SqliteDeliveryOfferRepository.findById (lab3/fixtures/sqlite-delivery-offer.repository.ts:6:75)
+      at Object.<anonymous> (lab3/tests/sqlite-delivery-offer.spec.ts:39:29)
+
+  ● SQLite :memory: quote history › TC-22: business service -> repository -> real SQLite
+
+    Delivery offer preview is not implemented
+
+      11 |
+      12 |   async preview(command: PreviewDeliveryOfferCommand): Promise<DeliveryOfferRecord> {
+    > 13 |     throw new Error('Delivery offer preview is not implemented');
+         |           ^
+      14 |   }
+      15 | }
+      16 |
+
+      at DeliveryOfferService.preview (src/modules/orders/application/services/delivery-offer.service.ts:13:11)
+      at Object.<anonymous> (lab3/tests/sqlite-delivery-offer.spec.ts:44:73)
+
+  ● SQLite :memory: quote history › values containing SQL punctuation are stored literally
+
+    Not implemented
+
+      3 | // Lab-only adapter; deliberately not registered in the production Nest module.
+      4 | export class SqliteDeliveryOfferRepository implements DeliveryOfferRepository {
+    > 5 |   async save(record: DeliveryOfferRecord): Promise<void> { throw new Error('Not implemented'); }
+        |                                                                  ^
+      6 |   async findById(id: string): Promise<DeliveryOfferRecord | null> { throw new Error('Not implemented'); }
+      7 |   async delete(id: string): Promise<void> { throw new Error('Not implemented'); }
+      8 |   async findByPeriod(from: string, to: string): Promise<DeliveryOfferRecord[]> { throw new Error('Not implemented'); }
+
+      at SqliteDeliveryOfferRepository.save (lab3/fixtures/sqlite-delivery-offer.repository.ts:5:66)
+      at Object.<anonymous> (lab3/tests/sqlite-delivery-offer.spec.ts:57:22)
+
+
+Test Suites: 2 failed, 1 passed, 3 total
+Tests:       18 failed, 12 passed, 30 total
+Snapshots:   0 total
+Time:        0.634 s, estimated 1 s
+Ran all test suites.

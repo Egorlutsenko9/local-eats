@@ -20,7 +20,11 @@
     "test:e2e": "jest --config ./test/jest-e2e.json --runInBand",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
-    "prisma:seed": "ts-node -r tsconfig-paths/register prisma/seed.ts"
+    "prisma:seed": "ts-node -r tsconfig-paths/register prisma/seed.ts",
+    "lab3:test": "jest --config lab3/jest.config.cjs --runInBand",
+    "lab3:coverage": "jest --config lab3/jest.config.cjs --runInBand --coverage",
+    "lab3:mutations": "node lab3/scripts/mutation-check.cjs",
+    "lab3:verify": "npm run lab3:mutations && npm run lab3:coverage"
   },
   "dependencies": {
     "@nestjs/bullmq": "^11.0.4",

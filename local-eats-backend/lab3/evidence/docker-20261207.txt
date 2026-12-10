@@ -1,0 +1,49 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 262B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24.14.0-bookworm-slim
+#2 DONE 0.5s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 100B done
+#3 DONE 0.0s
+
+#4 [1/7] FROM docker.io/library/node:24.14.0-bookworm-slim@sha256:d8e448a56fc63242f70026718378bd4b00f8c82e78d20eefb199224a4d8e33d8
+#4 resolve docker.io/library/node:24.14.0-bookworm-slim@sha256:d8e448a56fc63242f70026718378bd4b00f8c82e78d20eefb199224a4d8e33d8 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 121.35kB 0.1s done
+#5 DONE 0.1s
+
+#6 [2/7] WORKDIR /app
+#6 CACHED
+
+#7 [3/7] COPY package.json package-lock.json ./
+#7 CACHED
+
+#8 [4/7] RUN npm ci --ignore-scripts --no-audit --no-fund
+#8 CACHED
+
+#9 [5/7] COPY tsconfig.json ./
+#9 CACHED
+
+#10 [6/7] COPY src ./src
+#10 DONE 0.2s
+
+#11 [7/7] COPY lab3 ./lab3
+#11 DONE 0.0s
+
+#12 exporting to image
+#12 exporting layers 0.1s done
+#12 exporting manifest sha256:38ba6546aecad91611a303b1bb6a0e8c295fda77bea08dcfa292f18cedbdfe66 0.0s done
+#12 exporting config sha256:c1d9624b7e3f6421207c69f5df7c6b300745fd630e90b458bcdb8b531a121b5c 0.0s done
+#12 exporting attestation manifest sha256:0a0f367b6c61347d822b10956d7cf07744bfa12b99629501f6e855d16f2432f0 0.0s done
+#12 exporting manifest list sha256:514709c9604d322ad37877665bcc361dc3e9c03bd0002e970ce9652caf273d20 0.0s done
+#12 naming to docker.io/library/localeats-lab3:20261207 done
+#12 unpacking to docker.io/library/localeats-lab3:20261207
+#12 unpacking to docker.io/library/localeats-lab3:20261207 0.2s done
+#12 DONE 0.4s

@@ -1,0 +1,48 @@
+FAIL lab3/tests/delivery-offer.spec.ts
+  ● LAB3-DELIVERY delivery offer › TC-01..03: subtotal 49999 has fee 4900 and remaining 1
+
+    LAB3-DELIVERY is not implemented
+
+       8 | // A compiling placeholder lets RED report missing behavior, not an import error.
+       9 | export function deliveryOffer(subtotalCents: number): DeliveryOffer {
+    > 10 |   throw new Error('LAB3-DELIVERY is not implemented');
+         |         ^
+      11 | }
+      12 |
+
+      at deliveryOffer (src/modules/orders/domain/policies/delivery-offer.ts:10:9)
+      at lab3/tests/delivery-offer.spec.ts:10:33
+
+  ● LAB3-DELIVERY delivery offer › TC-01..03: subtotal 50000 has fee 0 and remaining 0
+
+    LAB3-DELIVERY is not implemented
+
+       8 | // A compiling placeholder lets RED report missing behavior, not an import error.
+       9 | export function deliveryOffer(subtotalCents: number): DeliveryOffer {
+    > 10 |   throw new Error('LAB3-DELIVERY is not implemented');
+         |         ^
+      11 | }
+      12 |
+
+      at deliveryOffer (src/modules/orders/domain/policies/delivery-offer.ts:10:9)
+      at lab3/tests/delivery-offer.spec.ts:10:33
+
+  ● LAB3-DELIVERY delivery offer › TC-01..03: subtotal 50001 has fee 0 and remaining 0
+
+    LAB3-DELIVERY is not implemented
+
+       8 | // A compiling placeholder lets RED report missing behavior, not an import error.
+       9 | export function deliveryOffer(subtotalCents: number): DeliveryOffer {
+    > 10 |   throw new Error('LAB3-DELIVERY is not implemented');
+         |         ^
+      11 | }
+      12 |
+
+      at deliveryOffer (src/modules/orders/domain/policies/delivery-offer.ts:10:9)
+      at lab3/tests/delivery-offer.spec.ts:10:33
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 3 total
+Snapshots:   0 total
+Time:        0.816 s
+Ran all test suites within paths "lab3/tests/delivery-offer.spec.ts".

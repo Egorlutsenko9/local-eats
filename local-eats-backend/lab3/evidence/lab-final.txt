@@ -1,0 +1,27 @@
+
+> backend@0.0.1 lab3:coverage
+> jest --config lab3/jest.config.cjs --runInBand --coverage
+
+------------------------------------------------------|---------|----------|---------|---------|-------------------
+File                                                  | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+------------------------------------------------------|---------|----------|---------|---------|-------------------
+All files                                             |     100 |    96.66 |     100 |     100 |                   
+ lab3/fixtures                                        |     100 |      100 |     100 |     100 |                   
+  sqlite-delivery-offer.repository.ts                 |     100 |      100 |     100 |     100 |                   
+ src/modules/customers/domain/value-objects           |     100 |      100 |     100 |     100 |                   
+  customer-display-name.vo.ts                         |     100 |      100 |     100 |     100 |                   
+ src/modules/notifications/application/event-handlers |     100 |    83.33 |     100 |     100 |                   
+  on-order-status-changed.handler.ts                  |     100 |    83.33 |     100 |     100 | 17                
+ src/modules/orders/application/services              |     100 |      100 |     100 |     100 |                   
+  delivery-offer.service.ts                           |     100 |      100 |     100 |     100 |                   
+ src/modules/orders/domain/entities                   |     100 |      100 |     100 |     100 |                   
+  order-item.entity.ts                                |     100 |      100 |     100 |     100 |                   
+ src/modules/orders/domain/policies                   |     100 |      100 |     100 |     100 |                   
+  delivery-offer.ts                                   |     100 |      100 |     100 |     100 |                   
+------------------------------------------------------|---------|----------|---------|---------|-------------------
+
+Test Suites: 5 passed, 5 total
+Tests:       43 passed, 43 total
+Snapshots:   0 total
+Time:        0.87 s, estimated 2 s
+Ran all test suites.

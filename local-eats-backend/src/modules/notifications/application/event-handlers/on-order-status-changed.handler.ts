@@ -18,6 +18,9 @@ export class OnOrderStatusChangedHandler {
     ) {}
 
     async handle(event: OrderStatusChangedEvent): Promise<void> {
+        if (event.previousStatus === event.newStatus) {
+            return;
+        }
         const info = await this.orderPaymentReader.getOrderPaymentInfo(event.orderId);
         if (!info) {
             this.logger.warn(`OrderStatusChangedEvent: order info not found for orderId=${event.orderId}`);

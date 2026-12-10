@@ -1,0 +1,41 @@
+
+FAIL lab3/tests/delivery-offer.spec.ts
+  ● LOC-44 delivery offer › TC-01..03: subtotal 49999 has fee 4900 and remaining 1
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 54899
+    Received: 45099
+
+      11 |     expect(result.deliveryFeeCents).toBe(fee);
+      12 |     expect(result.remainingCents).toBe(remaining);
+    > 13 |     expect(result.totalCents).toBe(subtotal + fee);
+         |                               ^
+      14 |   });
+      15 |
+      16 |   test.each([0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])(
+
+      at lab3/tests/delivery-offer.spec.ts:13:31
+
+  ● LOC-44 delivery offer › accepts one kopeck as a nonempty basket
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 4901
+    Received: -4899
+
+      21 |
+      22 |   test('accepts one kopeck as a nonempty basket', () => {
+    > 23 |     expect(deliveryOffer(1).totalCents).toBe(4901);
+         |                                         ^
+      24 |   });
+      25 |
+      26 |   test('accepts the maximum safe integer without precision loss', () => {
+
+      at Object.<anonymous> (lab3/tests/delivery-offer.spec.ts:23:41)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 9 passed, 11 total
+Snapshots:   0 total
+Time:        0.364 s, estimated 1 s
+Ran all test suites within paths "lab3/tests/delivery-offer.spec.ts".

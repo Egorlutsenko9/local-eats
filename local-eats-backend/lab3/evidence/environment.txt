@@ -1,0 +1,8 @@
+OS: Windows-11-10.0.26200-SP0
+Node: v24.21.0
+npm: 11.21.3
+TypeScript: 5.9.3
+Jest: 30.3.0
+ts-jest: 29.4.9
+baseline: 877016c
+branch: codex/lab3-automated-testing
