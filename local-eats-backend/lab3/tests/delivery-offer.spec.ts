@@ -1,6 +1,6 @@
 import { deliveryOffer } from '../../src/modules/orders/domain/policies/delivery-offer';
 
-describe('LAB3-DELIVERY delivery offer', () => {
+describe('LOC-44 delivery offer', () => {
   test.each([
     [49999, 4900, 1],
     [50000, 0, 0],

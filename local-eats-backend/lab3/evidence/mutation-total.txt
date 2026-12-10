@@ -1,6 +1,6 @@
 
 FAIL lab3/tests/delivery-offer.spec.ts
-  ● LAB3-DELIVERY delivery offer › TC-01..03: subtotal 49999 has fee 4900 and remaining 1
+  ● LOC-44 delivery offer › TC-01..03: subtotal 49999 has fee 4900 and remaining 1
 
     expect(received).toBe(expected) // Object.is equality
 
@@ -17,7 +17,7 @@ FAIL lab3/tests/delivery-offer.spec.ts
 
       at lab3/tests/delivery-offer.spec.ts:13:31
 
-  ● LAB3-DELIVERY delivery offer › accepts one kopeck as a nonempty basket
+  ● LOC-44 delivery offer › accepts one kopeck as a nonempty basket
 
     expect(received).toBe(expected) // Object.is equality
 
@@ -37,5 +37,5 @@ FAIL lab3/tests/delivery-offer.spec.ts
 Test Suites: 1 failed, 1 total
 Tests:       2 failed, 9 passed, 11 total
 Snapshots:   0 total
-Time:        0.451 s, estimated 1 s
+Time:        0.364 s, estimated 1 s
 Ran all test suites within paths "lab3/tests/delivery-offer.spec.ts".
