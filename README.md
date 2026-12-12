@@ -95,3 +95,6 @@ npm run test:e2e -- --testPathPattern delivery
 ## Лабораторна робота №3
 
 Автоматизовані тести, TDD, SQLite та докази запуску: [інструкції](docs/LAB3-README.md).
+
+
+Audit remediation workflow/API/config and verification notes: [docs/audit-workflows-run.md](docs/audit-workflows-run.md). Finding-by-finding evidence: [docs/audit-remediation.md](docs/audit-remediation.md).

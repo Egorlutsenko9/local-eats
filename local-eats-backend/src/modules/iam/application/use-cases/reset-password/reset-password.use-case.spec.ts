@@ -1,50 +1,46 @@
-import {ResetPasswordUseCase} from "./reset-password.use-case";
-import {ResetPasswordCommand} from "./reset-password.command";
-import {UserNotFoundError} from "../../../../../shared/domain/errors/user-not-found.error";
-import {
-    buildUser,
-    TEST_BCRYPT_HASH,
-    TEST_USER_ID,
-} from "../../../__tests__/_helpers/builders";
-import {
-    createMockPasswordHasher,
-    createMockUserRepository,
-} from "../../../__tests__/_helpers/mocks";
-
+import { ResetPasswordUseCase } from "./reset-password.use-case";
+import { ResetPasswordCommand } from "./reset-password.command";
+import { createMockPasswordHasher } from "../../../__tests__/_helpers/mocks";
+import { TEST_BCRYPT_HASH } from "../../../__tests__/_helpers/builders";
 describe("ResetPasswordUseCase", () => {
-    let userRepository: ReturnType<typeof createMockUserRepository>;
-    let passwordHasher: ReturnType<typeof createMockPasswordHasher>;
-    let useCase: ResetPasswordUseCase;
-
-    beforeEach(() => {
-        userRepository = createMockUserRepository();
-        passwordHasher = createMockPasswordHasher();
-        useCase = new ResetPasswordUseCase(userRepository, passwordHasher);
-    });
-
-    const command = () =>
+  const recovery = { issue: jest.fn(), consume: jest.fn() };
+  const hasher = createMockPasswordHasher();
+  const useCase = new ResetPasswordUseCase(recovery, hasher);
+  beforeEach(() => {
+    jest.resetAllMocks();
+    hasher.hash.mockResolvedValue(TEST_BCRYPT_HASH);
+  });
+  it("passes the one-time token to atomic consumption after hashing the password", async () => {
+    await useCase.execute(
+      ResetPasswordCommand.create({
+        token: "a".repeat(64),
+        newPassword: "next-password",
+      }),
+    );
+    expect(recovery.consume).toHaveBeenCalledWith(
+      "a".repeat(64),
+      TEST_BCRYPT_HASH,
+      expect.any(Date),
+    );
+  });
+  it("never resets an account using only its public user ID", async () => {
+    await expect(
+      useCase.execute({
+        userId: "public-id",
+        newPassword: "next-password",
+      } as never),
+    ).rejects.toThrow();
+    expect(recovery.consume).not.toHaveBeenCalled();
+  });
+  it("does not swallow expired or reused token errors", async () => {
+    recovery.consume.mockRejectedValue(new Error("Invalid recovery token"));
+    await expect(
+      useCase.execute(
         ResetPasswordCommand.create({
-            userId: TEST_USER_ID,
-            newPassword: "next-password",
-        });
-
-    it("hashes the new password and persists the user", async () => {
-        const user = buildUser();
-        userRepository.findById.mockResolvedValue(user);
-        passwordHasher.hash.mockResolvedValue(TEST_BCRYPT_HASH);
-
-        await useCase.execute(command());
-
-        expect(passwordHasher.hash).toHaveBeenCalledWith("next-password");
-        expect(userRepository.save).toHaveBeenCalledWith(user);
-    });
-
-    it("throws UserNotFoundError when user is missing", async () => {
-        userRepository.findById.mockResolvedValue(null);
-
-        await expect(useCase.execute(command())).rejects.toBeInstanceOf(
-            UserNotFoundError,
-        );
-        expect(passwordHasher.hash).not.toHaveBeenCalled();
-    });
+          token: "a".repeat(64),
+          newPassword: "next-password",
+        }),
+      ),
+    ).rejects.toThrow("Invalid recovery token");
+  });
 });

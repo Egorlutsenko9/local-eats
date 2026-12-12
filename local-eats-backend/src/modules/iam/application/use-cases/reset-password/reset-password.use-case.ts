@@ -1,35 +1,24 @@
-import {Inject, Injectable} from "@nestjs/common";
-import {USER_REPOSITORY} from "../../../domain/repositories/account.repository";
-import type {AccountRepository} from "../../../domain/repositories/account.repository";
-import {PASSWORD_HASHER} from "../../services/password-hasher.port";
-import type {PasswordHasher} from "../../services/password-hasher.port";
-import {PasswordHash} from "../../../domain/value-objects/password-hash.vo";
-import {UUID} from "../../../../../shared/domain/value-objects/uuid.vo";
-import {ResetPasswordCommand} from "./reset-password.command";
-import {UserNotFoundError} from "../../../../../shared/domain/errors/user-not-found.error";
+import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
+import {
+  PASSWORD_HASHER,
+  type PasswordHasher,
+} from "../../services/password-hasher.port";
+import { RECOVERY, type Recovery } from "../../ports/recovery.port";
+import { PasswordHash } from "../../../domain/value-objects/password-hash.vo";
+import { ResetPasswordCommand } from "./reset-password.command";
 
 @Injectable()
 export class ResetPasswordUseCase {
-    constructor(
-        @Inject(USER_REPOSITORY)
-        private readonly userRepository: AccountRepository,
-        @Inject(PASSWORD_HASHER)
-        private readonly passwordHasher: PasswordHasher,
-    ) {}
-
-    async execute(command: ResetPasswordCommand): Promise<void> {
-        const user = await this.userRepository.findById(UUID.create(command.userId));
-
-        if (!user) {
-            throw new UserNotFoundError();
-        }
-
-        const passwordHash = PasswordHash.create(
-            await this.passwordHasher.hash(command.newPassword),
-        );
-
-        user.changePasswordHash(passwordHash);
-
-        await this.userRepository.save(user);
-    }
+  constructor(
+    @Inject(RECOVERY) private readonly recovery: Recovery,
+    @Inject(PASSWORD_HASHER) private readonly passwordHasher: PasswordHasher,
+  ) {}
+  async execute(command: ResetPasswordCommand): Promise<void> {
+    if (!command.token || !/^[a-f0-9]{64}$/.test(command.token))
+      throw new UnauthorizedException("Invalid recovery token");
+    const hash = PasswordHash.create(
+      await this.passwordHasher.hash(command.newPassword),
+    );
+    await this.recovery.consume(command.token, hash.value, new Date());
+  }
 }

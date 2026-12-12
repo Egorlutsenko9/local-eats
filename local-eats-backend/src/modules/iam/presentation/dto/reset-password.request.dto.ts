@@ -1,20 +1,22 @@
-import {ApiProperty} from "@nestjs/swagger";
-import {IsString, IsUUID, MinLength} from "class-validator";
+import { ApiProperty } from "@nestjs/swagger";
+import { IsString, Length, MinLength } from "class-validator";
 
 export class ResetPasswordRequestDto {
-    @ApiProperty({
-        example: '550e8400-e29b-41d4-a716-446655440000',
-        description: 'IAM user id whose password should be reset',
-    })
-    @IsUUID()
-    userId: string;
+  @ApiProperty({
+    example: "64-character-recovery-token",
+    description:
+      "One-time recovery token delivered through the configured transport",
+  })
+  @IsString()
+  @Length(64, 64)
+  token: string;
 
-    @ApiProperty({
-        example: 'NewStrongPassword123',
-        description: 'New account password',
-        minLength: 8,
-    })
-    @IsString()
-    @MinLength(8)
-    newPassword: string;
+  @ApiProperty({
+    example: "NewStrongPassword123",
+    description: "New account password",
+    minLength: 8,
+  })
+  @IsString()
+  @MinLength(8)
+  newPassword: string;
 }

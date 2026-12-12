@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 export abstract class DomainEvent {
-    readonly occurredAt: Date;
+  readonly eventId = randomUUID();
+  readonly occurredAt: Date;
 
-    protected constructor() {
-        this.occurredAt = new Date();
-    }
+  protected constructor() {
+    this.occurredAt = new Date();
+  }
 }

@@ -24,7 +24,9 @@
     "lab3:test": "jest --config lab3/jest.config.cjs --runInBand",
     "lab3:coverage": "jest --config lab3/jest.config.cjs --runInBand --coverage",
     "lab3:mutations": "node lab3/scripts/mutation-check.cjs",
-    "lab3:verify": "npm run lab3:mutations && npm run lab3:coverage"
+    "lab3:verify": "npm run lab3:mutations && npm run lab3:coverage",
+    "test:audit": "jest --config test/jest-audit.json --runInBand",
+    "prisma:validate": "prisma validate"
   },
   "dependencies": {
     "@nestjs/bullmq": "^11.0.4",

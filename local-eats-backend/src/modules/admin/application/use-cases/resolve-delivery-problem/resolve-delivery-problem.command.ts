@@ -1,3 +1,4 @@
 export interface ResolveDeliveryProblemCommand {
-    problemId: string;
+  problemId: string;
+  currentUserId: string;
 }

@@ -4,22 +4,23 @@
   "testEnvironment": "node",
   "testRegex": "\\.e2e-spec\\.ts$",
   "transform": {
-    "^.+\\.(t|j)s$": "ts-jest"
+    "^.+\\.(t|j)s$": [
+      "ts-jest",
+      {
+        "tsconfig": {
+          "module": "commonjs",
+          "moduleResolution": "node",
+          "resolvePackageJsonExports": false,
+          "esModuleInterop": true,
+          "experimentalDecorators": true,
+          "emitDecoratorMetadata": true,
+          "skipLibCheck": true,
+          "strictNullChecks": true,
+          "target": "ES2023"
+        }
+      }
+    ]
   },
   "testTimeout": 30000,
-  "globals": {
-    "ts-jest": {
-      "tsconfig": {
-        "module": "commonjs",
-        "moduleResolution": "node",
-        "resolvePackageJsonExports": false,
-        "esModuleInterop": true,
-        "experimentalDecorators": true,
-        "emitDecoratorMetadata": true,
-        "skipLibCheck": true,
-        "strictNullChecks": true,
-        "target": "ES2023"
-      }
-    }
-  }
+  "setupFilesAfterEnv": ["<rootDir>/e2e.setup.ts"]
 }

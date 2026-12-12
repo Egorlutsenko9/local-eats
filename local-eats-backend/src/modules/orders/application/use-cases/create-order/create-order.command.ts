@@ -1,44 +1,60 @@
-import type { PaymentMethod } from '../../../domain/enums/payment-method.enum';
+import type { PaymentMethod } from "../../../domain/enums/payment-method.enum";
 
 export type CreateOrderItemInput = {
-    menuItemId: string;
-    quantity: number;
-    comment?: string | null;
+  menuItemId: string;
+  quantity: number;
+  comment?: string | null;
 };
 
 export type CreateOrderCommandProps = {
-    currentUserId: string;
-    restaurantId: string;
-    customerAddressId: string;
-    paymentMethod: PaymentMethod;
-    customerComment?: string | null;
-    items: CreateOrderItemInput[];
+  currentUserId: string;
+  restaurantId: string;
+  customerAddressId: string;
+  paymentMethod: PaymentMethod;
+  expectedTotal?: number;
+  checkoutKey?: string;
+  recipientName?: string;
+  recipientPhone?: string;
+  customerComment?: string | null;
+  items: CreateOrderItemInput[];
 };
 
 export class CreateOrderCommand {
-    readonly currentUserId: string;
-    readonly restaurantId: string;
-    readonly customerAddressId: string;
-    readonly paymentMethod: PaymentMethod;
-    readonly customerComment: string | null;
-    readonly items: Array<{ menuItemId: string; quantity: number; comment: string | null }>;
+  readonly expectedTotal?: number;
+  readonly checkoutKey?: string;
+  readonly recipientName?: string;
+  readonly recipientPhone?: string;
+  readonly currentUserId: string;
+  readonly restaurantId: string;
+  readonly customerAddressId: string;
+  readonly paymentMethod: PaymentMethod;
+  readonly customerComment: string | null;
+  readonly items: Array<{
+    menuItemId: string;
+    quantity: number;
+    comment: string | null;
+  }>;
 
-    private constructor(props: CreateOrderCommand) {
-        Object.assign(this, props);
-    }
+  private constructor(props: CreateOrderCommand) {
+    Object.assign(this, props);
+  }
 
-    static create(props: CreateOrderCommandProps): CreateOrderCommand {
-        return new CreateOrderCommand({
-            currentUserId: props.currentUserId,
-            restaurantId: props.restaurantId,
-            customerAddressId: props.customerAddressId,
-            paymentMethod: props.paymentMethod,
-            customerComment: props.customerComment ?? null,
-            items: props.items.map((i) => ({
-                menuItemId: i.menuItemId,
-                quantity: i.quantity,
-                comment: i.comment ?? null,
-            })),
-        });
-    }
+  static create(props: CreateOrderCommandProps): CreateOrderCommand {
+    return new CreateOrderCommand({
+      expectedTotal: props.expectedTotal,
+      checkoutKey: props.checkoutKey,
+      recipientName: props.recipientName?.trim(),
+      recipientPhone: props.recipientPhone?.trim(),
+      currentUserId: props.currentUserId,
+      restaurantId: props.restaurantId,
+      customerAddressId: props.customerAddressId,
+      paymentMethod: props.paymentMethod,
+      customerComment: props.customerComment ?? null,
+      items: props.items.map((i) => ({
+        menuItemId: i.menuItemId,
+        quantity: i.quantity,
+        comment: i.comment ?? null,
+      })),
+    });
+  }
 }

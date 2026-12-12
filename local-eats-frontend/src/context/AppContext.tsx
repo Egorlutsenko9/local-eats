@@ -1,4 +1,5 @@
-﻿import {
+import { getCartSubtotal } from '../utils/money'
+import {
   createContext,
   useCallback,
   useContext,
@@ -8,10 +9,25 @@
   useState,
   type ReactNode,
 } from 'react'
-import { getCurrentAccount, loginWithPassword, logoutWithRefreshToken, registerAccount } from '../api/authApi'
+import {
+  getCurrentAccount,
+  loginWithPassword,
+  logoutWithRefreshToken,
+  registerAccount,
+} from '../api/authApi'
 import { ApiError } from '../api/http'
-import { clearStoredTokens, getStoredTokens, storeTokens } from '../api/tokenStorage'
-import type { AuthPayload, CartItem, FrontRole, LoginRequest, RegisterRequest } from '../types'
+import {
+  clearStoredTokens,
+  getStoredTokens,
+  storeTokens,
+} from '../api/tokenStorage'
+import type {
+  AuthPayload,
+  CartItem,
+  FrontRole,
+  LoginRequest,
+  RegisterRequest,
+} from '../types'
 
 const CART_KEY = 'localeats-cart'
 const ROLE_KEY = 'localeats-active-front-role'
@@ -38,6 +54,7 @@ interface AppContextValue {
   changeCartQty: (dishId: string, delta: number) => void
   removeFromCart: (dishId: string) => void
   clearCart: () => void
+  removeRestaurantFromCart: (restaurantId: string) => void
 }
 
 type CartAction =
@@ -45,6 +62,7 @@ type CartAction =
   | { type: 'CHANGE_QTY'; payload: { dishId: string; delta: number } }
   | { type: 'REMOVE'; payload: { dishId: string } }
   | { type: 'CLEAR' }
+  | { type: 'REMOVE_RESTAURANT'; restaurantId: string }
 
 function cartReducer(state: CartItem[], action: CartAction): CartItem[] {
   switch (action.type) {
@@ -69,6 +87,8 @@ function cartReducer(state: CartItem[], action: CartAction): CartItem[] {
     case 'REMOVE': {
       return state.filter((item) => item.id !== action.payload.dishId)
     }
+    case 'REMOVE_RESTAURANT':
+      return state.filter((item) => item.restaurantId !== action.restaurantId)
     case 'CLEAR':
       return []
     default:
@@ -107,7 +127,12 @@ function readCartFromStorage(): CartItem[] {
 
 function readRoleFromStorage(): FrontRole | null {
   const raw = localStorage.getItem(ROLE_KEY)
-  if (raw === 'customer' || raw === 'manager' || raw === 'courier' || raw === 'admin') {
+  if (
+    raw === 'customer' ||
+    raw === 'manager' ||
+    raw === 'courier' ||
+    raw === 'admin'
+  ) {
     return raw
   }
   return null
@@ -128,7 +153,9 @@ function mapAuthErrorToMessage(error: unknown): string {
 
   if (error instanceof ApiError) {
     const payloadMessage =
-      typeof error.payload === 'object' && error.payload && 'message' in error.payload
+      typeof error.payload === 'object' &&
+      error.payload &&
+      'message' in error.payload
         ? (error.payload as { message?: unknown }).message
         : null
     const normalizedMessage = Array.isArray(payloadMessage)
@@ -173,7 +200,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthPayload['user'] | null>(null)
   const [isGuest, setIsGuest] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
-  const [activeFrontRole, setActiveFrontRoleState] = useState<FrontRole>('customer')
+  const [activeFrontRole, setActiveFrontRoleState] =
+    useState<FrontRole>('customer')
   const [cart, dispatchCart] = useReducer(cartReducer, [], readCartFromStorage)
 
   const syncAuthUser = useCallback(async () => {
@@ -262,19 +290,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const register = useCallback(
-    async (payload: RegisterRequest) => {
-      setAuthError(null)
-      try {
-        await registerAccount(payload)
-      } catch (error) {
-        setAuthError(mapAuthErrorToMessage(error))
-        throw error
-      }
-
-    },
-    [],
-  )
+  const register = useCallback(async (payload: RegisterRequest) => {
+    setAuthError(null)
+    try {
+      await registerAccount(payload)
+    } catch (error) {
+      setAuthError(mapAuthErrorToMessage(error))
+      throw error
+    }
+  }, [])
 
   const continueAsGuest = useCallback(() => {
     clearStoredTokens()
@@ -307,7 +331,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppContextValue>(() => {
     const cartCount = cart.reduce((sum, item) => sum + item.qty, 0)
-    const cartSubtotal = cart.reduce((sum, item) => sum + item.qty * item.price, 0)
+    const cartSubtotal = getCartSubtotal(cart)
 
     return {
       authStatus,
@@ -326,9 +350,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       logout,
       clearAuthError,
       addToCart: (item) => dispatchCart({ type: 'ADD', payload: item }),
-      changeCartQty: (dishId, delta) => dispatchCart({ type: 'CHANGE_QTY', payload: { dishId, delta } }),
-      removeFromCart: (dishId) => dispatchCart({ type: 'REMOVE', payload: { dishId } }),
+      changeCartQty: (dishId, delta) =>
+        dispatchCart({ type: 'CHANGE_QTY', payload: { dishId, delta } }),
+      removeFromCart: (dishId) =>
+        dispatchCart({ type: 'REMOVE', payload: { dishId } }),
       clearCart: () => dispatchCart({ type: 'CLEAR' }),
+      removeRestaurantFromCart: (restaurantId) =>
+        dispatchCart({ type: 'REMOVE_RESTAURANT', restaurantId }),
     }
   }, [
     activeFrontRole,
@@ -356,7 +384,3 @@ export function useApp() {
   }
   return context
 }
-
-
-
-

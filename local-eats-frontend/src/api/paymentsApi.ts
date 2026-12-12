@@ -5,20 +5,25 @@ import type { PaymentInfo } from '../types'
 function shouldFallback(error: unknown): boolean {
   if (!ENABLE_FALLBACK_MOCKS) return false
   if (error instanceof ApiError) {
-    return [400, 404, 405, 409, 422, 500, 501, 502, 503, 504].includes(error.status)
+    return [400, 404, 405, 409, 422, 500, 501, 502, 503, 504].includes(
+      error.status,
+    )
   }
   return true
 }
 
 function toPayment(raw: any): PaymentInfo {
   return {
+    attempts: Array.isArray(raw?.attempts) ? raw.attempts : [],
     id: String(raw?.id ?? ''),
     orderId: String(raw?.orderId ?? ''),
     provider: String(raw?.provider ?? 'CASH'),
     status: String(raw?.status ?? 'PENDING'),
     amount: Number(raw?.amount ?? 0),
     currency: String(raw?.currency ?? 'UAH'),
-    providerPaymentId: raw?.providerPaymentId ? String(raw.providerPaymentId) : null,
+    providerPaymentId: raw?.providerPaymentId
+      ? String(raw.providerPaymentId)
+      : null,
     failureReason: raw?.failureReason ? String(raw.failureReason) : null,
     paidAt: raw?.paidAt ? String(raw.paidAt) : null,
     refundedAt: raw?.refundedAt ? String(raw.refundedAt) : null,
@@ -27,11 +32,19 @@ function toPayment(raw: any): PaymentInfo {
   }
 }
 
-export async function createPayment(orderId: string): Promise<void> {
-  await httpRequest<void>(`/payments/orders/${orderId}`, { method: 'POST' })
+export async function createPayment(
+  orderId: string,
+  idempotencyKey = 'initial',
+): Promise<void> {
+  await httpRequest<void>(`/payments/orders/${orderId}`, {
+    method: 'POST',
+    body: JSON.stringify({ idempotencyKey }),
+  })
 }
 
-export async function getPaymentByOrder(orderId: string): Promise<{ data: PaymentInfo | null; source: 'api' | 'fallback' }> {
+export async function getPaymentByOrder(
+  orderId: string,
+): Promise<{ data: PaymentInfo | null; source: 'api' | 'fallback' }> {
   try {
     const response = await httpRequest<any>(`/payments/orders/${orderId}`)
     return { data: toPayment(response), source: 'api' }
