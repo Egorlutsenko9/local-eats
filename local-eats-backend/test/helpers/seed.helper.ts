@@ -181,6 +181,13 @@ export async function quotedOrder<
       (cents + 4900 + 100 * getRestaurantServiceFee(input.restaurantId ?? "")) /
       100,
     checkoutKey: randomUUID(),
+    catalogVersion: input.restaurantId
+      ? ((
+          await getTestPrisma().catalogRevision.findUnique({
+            where: { restaurantId: input.restaurantId },
+          })
+        )?.version ?? 0)
+      : 0,
     recipientName: "E2E Recipient",
     recipientPhone: "+380501234567",
   };

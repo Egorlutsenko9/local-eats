@@ -2,6 +2,7 @@ import { ADMIN_DELIVERY_REASSIGNMENT } from "./application/ports/admin-delivery-
 import { PrismaAdminDeliveryReassignment } from "./infrastructure/writers/prisma-admin-delivery-reassignment";
 import { RestaurantDeadlineWorker } from "./application/services/restaurant-deadline.worker";
 import { PaymentsModule } from "../payments/payments.module";
+import { CatalogModule } from "../catalog/catalog.module";
 import { Module } from "@nestjs/common";
 import { IamModule } from "../iam/iam.module";
 import { RestaurantsModule } from "../restaurants/restaurants.module";
@@ -34,7 +35,7 @@ import { CustomerOrdersController } from "./presentation/http/customer-orders.co
 import { RestaurantOrdersController } from "./presentation/http/restaurant-orders.controller";
 
 @Module({
-  imports: [IamModule, RestaurantsModule, PaymentsModule],
+  imports: [IamModule, RestaurantsModule, PaymentsModule, CatalogModule],
   controllers: [CustomerOrdersController, RestaurantOrdersController],
   providers: [
     RestaurantDeadlineWorker,

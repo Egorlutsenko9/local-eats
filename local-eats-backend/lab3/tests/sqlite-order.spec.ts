@@ -204,6 +204,7 @@ describe("LOC-28 existing order port + SQLite", () => {
     );
     const command = (quantity = 2) =>
       CreateOrderCommand.create({
+        catalogVersion: 0,
         currentUserId: TEST_USER_ID,
         restaurantId: TEST_RESTAURANT_ID,
         customerAddressId: TEST_ADDRESS_ID,

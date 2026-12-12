@@ -4,6 +4,7 @@ import { CreateOrderUseCase } from "../src/modules/orders/application/use-cases/
 import { CreateOrderCommand } from "../src/modules/orders/application/use-cases/create-order/create-order.command";
 import { PrismaCustomerOrderReader } from "../src/modules/orders/infrastructure/readers/prisma-customer-order-reader";
 import { PrismaCatalogOrderReader } from "../src/modules/orders/infrastructure/readers/prisma-catalog-order-reader";
+import { PrismaCatalogRevision } from "../src/modules/catalog/infrastructure/persistence/prisma-catalog-revision";
 import { PrismaRestaurantOrderReader } from "../src/modules/orders/infrastructure/readers/prisma-restaurant-order-reader";
 import { getRestaurantServiceFee } from "../src/shared/domain/pricing/restaurant-pricing";
 import { PaymentMethod } from "../src/modules/orders/domain/enums/payment-method.enum";
@@ -931,7 +932,7 @@ describe("Audit real PostgreSQL persistence regressions", () => {
     const useCase = new CreateOrderUseCase(
       new PrismaOrderRepository(prisma),
       new PrismaCustomerOrderReader(prisma),
-      new PrismaCatalogOrderReader(prisma),
+      new PrismaCatalogOrderReader(prisma, new PrismaCatalogRevision(prisma)),
       new PrismaRestaurantOrderReader(prisma),
       new PrismaRestaurantAccessReader(prisma),
       { generate: () => randomUUID() },
@@ -940,6 +941,7 @@ describe("Audit real PostgreSQL persistence regressions", () => {
       new ConfigService(),
     );
     const command = CreateOrderCommand.create({
+      catalogVersion: 0,
       currentUserId: f.user.id,
       restaurantId: f.restaurant.id,
       customerAddressId: address.id,

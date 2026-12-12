@@ -7,6 +7,7 @@ export type CreateOrderItemInput = {
 };
 
 export type CreateOrderCommandProps = {
+  catalogVersion: number;
   currentUserId: string;
   restaurantId: string;
   customerAddressId: string;
@@ -20,6 +21,7 @@ export type CreateOrderCommandProps = {
 };
 
 export class CreateOrderCommand {
+  readonly catalogVersion: number;
   readonly expectedTotal?: number;
   readonly checkoutKey?: string;
   readonly recipientName?: string;
@@ -41,6 +43,7 @@ export class CreateOrderCommand {
 
   static create(props: CreateOrderCommandProps): CreateOrderCommand {
     return new CreateOrderCommand({
+      catalogVersion: props.catalogVersion,
       expectedTotal: props.expectedTotal,
       checkoutKey: props.checkoutKey,
       recipientName: props.recipientName?.trim(),

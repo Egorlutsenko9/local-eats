@@ -7,6 +7,8 @@ import {
   ValidateNested,
   ArrayMinSize,
   IsNumber,
+  IsInt,
+  Max,
   Min,
   MaxLength,
   MinLength,
@@ -16,6 +18,16 @@ import { PaymentMethod } from "../../../domain/enums/payment-method.enum";
 import { CreateOrderItemRequestDto } from "./create-order-item.request.dto";
 
 export class CreateOrderRequestDto {
+  @ApiProperty({
+    minimum: 0,
+    maximum: 2147483647,
+    description: "Catalog version explicitly confirmed with the displayed menu",
+  })
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  catalogVersion!: number;
+
   @ApiProperty({
     description: "Total explicitly confirmed by the customer, in UAH",
     minimum: 0,

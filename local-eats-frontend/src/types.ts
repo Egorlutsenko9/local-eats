@@ -118,6 +118,7 @@ export interface Restaurant {
 }
 
 export interface Dish {
+  catalogVersion?: number
   status?: 'AVAILABLE' | 'UNAVAILABLE' | 'HIDDEN'
   id: string
   restaurantId: string
@@ -183,6 +184,7 @@ export interface Order {
 }
 
 export interface CreateOrderRequest {
+  catalogVersion: number
   expectedTotal: number
   checkoutKey: string
   recipientName: string

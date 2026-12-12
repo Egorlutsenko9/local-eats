@@ -1,4 +1,6 @@
 import { OnMenuCatalogChangedHandler } from "./application/event-handlers/on-menu-catalog-changed.handler";
+import { CATALOG_REVISION } from "./application/ports/catalog-revision.port";
+import { PrismaCatalogRevision } from "./infrastructure/persistence/prisma-catalog-revision";
 import { MenuCategoryCreatedEvent } from "./domain/events/menu-category-created.event";
 import { MenuCategoryUpdatedEvent } from "./domain/events/menu-category-updated.event";
 import { MenuCategoryDeletedEvent } from "./domain/events/menu-category-deleted.event";
@@ -38,6 +40,7 @@ import { RestaurantBlockedEvent } from "../restaurants/domain/events/restaurant-
 
 @Module({
   imports: [IamModule, RestaurantsModule],
+  exports: [CATALOG_REVISION],
   controllers: [
     MenuCategoriesController,
     MenuItemsController,
@@ -45,6 +48,7 @@ import { RestaurantBlockedEvent } from "../restaurants/domain/events/restaurant-
     PublicCatalogController,
   ],
   providers: [
+    { provide: CATALOG_REVISION, useClass: PrismaCatalogRevision },
     {
       provide: MENU_CATEGORY_REPOSITORY,
       useClass: PrismaMenuCategoryRepository,

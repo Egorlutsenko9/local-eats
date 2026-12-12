@@ -7,6 +7,12 @@ import { OrderItemResponseDto } from "./order-item.response.dto";
 import { OrderStatusHistoryResponseDto } from "./order-status-history.response.dto";
 
 export class OrderResponseDto {
+  @ApiProperty({
+    nullable: true,
+    description:
+      "Catalog version accepted at checkout; null for historical orders",
+  })
+  catalogVersion!: number | null;
   @ApiProperty() version!: number;
   @ApiProperty() restaurantName!: string;
   @ApiPropertyOptional({ nullable: true }) recipientName!: string | null;

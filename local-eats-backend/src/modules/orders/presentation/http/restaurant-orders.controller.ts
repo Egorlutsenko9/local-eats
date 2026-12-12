@@ -47,6 +47,7 @@ function mapOrderToResponse(
 ): Omit<OrderResponseDto, "statusHistory"> & { statusHistory: [] } {
   return {
     version: order.version,
+    catalogVersion: order.catalogVersion,
     restaurantName: order.restaurantName,
     recipientName: order.recipientName,
     recipientPhone: order.recipientPhone,

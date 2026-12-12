@@ -480,15 +480,18 @@ function toOrder(raw: any): Order {
       raw.restaurantName ?? raw.restaurant?.name ?? 'Ресторан',
     ),
     contactsRedacted: raw.contactsRedacted === true,
-    customerName: raw.contactsRedacted === true
-      ? ''
-      : String(raw.recipientName ?? raw.customerName ?? 'Користувач'),
-    customerPhone: raw.contactsRedacted === true
-      ? ''
-      : String(raw.recipientPhone ?? raw.customerPhone ?? ''),
-    address: raw.contactsRedacted === true
-      ? ''
-      : String(raw.deliveryAddressText ?? raw.address ?? ''),
+    customerName:
+      raw.contactsRedacted === true
+        ? ''
+        : String(raw.recipientName ?? raw.customerName ?? 'Користувач'),
+    customerPhone:
+      raw.contactsRedacted === true
+        ? ''
+        : String(raw.recipientPhone ?? raw.customerPhone ?? ''),
+    address:
+      raw.contactsRedacted === true
+        ? ''
+        : String(raw.deliveryAddressText ?? raw.address ?? ''),
     paymentMethod: (raw.paymentMethod ??
       'CARD_ONLINE') as Order['paymentMethod'],
     status: (raw.status ?? 'CREATED') as OrderStatus,
@@ -580,9 +583,11 @@ export async function getRestaurants(): Promise<{
   }
 }
 
-export async function getRestaurantMenu(
-  restaurantId: string,
-): Promise<{ data: Dish[]; source: 'api' | 'fallback' }> {
+export async function getRestaurantMenu(restaurantId: string): Promise<{
+  data: Dish[]
+  catalogVersion: number | null
+  source: 'api' | 'fallback'
+}> {
   try {
     const response = await httpRequest<any>(
       `/public/restaurants/${restaurantId}/catalog`,
@@ -590,8 +595,17 @@ export async function getRestaurantMenu(
         auth: false,
       },
     )
+    const catalogVersion =
+      Number.isSafeInteger(response?.catalogVersion) &&
+      response.catalogVersion >= 0
+        ? (response.catalogVersion as number)
+        : null
     return {
-      data: extractDishesFromCatalog(response, restaurantId),
+      catalogVersion,
+      data: extractDishesFromCatalog(response, restaurantId).map((dish) => ({
+        ...dish,
+        catalogVersion: catalogVersion ?? undefined,
+      })),
       source: 'api',
     }
   } catch (error) {
@@ -602,7 +616,10 @@ export async function getRestaurantMenu(
       (dish) => dish.restaurantId === restaurantId,
     )
     return {
-      data: deepClone(ensureFallbackMenuVolume(restaurantId, fallbackMenu)),
+      catalogVersion: 0,
+      data: deepClone(ensureFallbackMenuVolume(restaurantId, fallbackMenu)).map(
+        (dish) => ({ ...dish, catalogVersion: 0 }),
+      ),
       source: 'fallback',
     }
   }
@@ -680,6 +697,7 @@ export async function createOrder(
       method: 'POST',
       body: JSON.stringify({
         restaurantId: payload.restaurantId,
+        catalogVersion: payload.catalogVersion,
         expectedTotal: payload.expectedTotal,
         checkoutKey: payload.checkoutKey,
         recipientName: payload.recipientName,
@@ -710,6 +728,8 @@ export async function createOrder(
       throw error
     }
 
+    // A version/quote/idempotency conflict must never become a simulated success.
+    if (error instanceof ApiError && error.status === 409) throw error
     const created = createFallbackOrderFromPayload(payload)
     setFallbackOrders([created, ...getFallbackOrders()])
     return { data: created, source: 'fallback' }

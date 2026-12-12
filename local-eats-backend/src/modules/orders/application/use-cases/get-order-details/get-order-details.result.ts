@@ -23,6 +23,7 @@ export type OrderStatusHistoryResult = {
 };
 
 export type OrderDetailsResult = {
+  catalogVersion: number | null;
   version: number;
   restaurantName: string;
   recipientName: string | null;

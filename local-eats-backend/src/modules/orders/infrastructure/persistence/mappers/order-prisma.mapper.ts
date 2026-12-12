@@ -13,6 +13,7 @@ export class OrderPrismaMapper {
     );
 
     return Order.restore({
+      catalogVersion: raw.catalogVersion ?? null,
       version: raw.version,
       checkoutKey: raw.checkoutKey,
       checkoutFingerprint: raw.checkoutFingerprint,
@@ -51,6 +52,7 @@ export class OrderPrismaMapper {
 
   static toPersistence(order: Order) {
     return {
+      catalogVersion: order.catalogVersion,
       version: order.version,
       checkoutKey: order.checkoutKey,
       checkoutFingerprint: order.checkoutFingerprint,

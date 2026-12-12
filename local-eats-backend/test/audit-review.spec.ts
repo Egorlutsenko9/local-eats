@@ -681,7 +681,7 @@ it("registers durable invalidation for every actual category/item mutation endpo
     send: () => PromiseLike<unknown>,
     assert: (catalog: CatalogReadModel) => void,
   ) {
-    await get();
+    const versionBefore = (await get()).body.catalogVersion;
     const deletes = cache.deletes.filter((value) => value === key).length;
     await send();
     expect(cache.deletes.filter((value) => value === key)).toHaveLength(
@@ -696,7 +696,9 @@ it("registers durable invalidation for every actual category/item mutation endpo
     });
     expect(row.handlerIds).toContain("catalog.invalidatePublicCatalog");
     await publisher.drain(1000);
-    assert((await get()).body);
+    const current = (await get()).body;
+    expect(current.catalogVersion).toBe(versionBefore + 1);
+    assert(current);
     expect(
       (await db.outboxEvent.findUniqueOrThrow({ where: { id: row.id } }))
         .deliveredAt,

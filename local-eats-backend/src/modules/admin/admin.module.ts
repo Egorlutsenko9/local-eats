@@ -1,4 +1,6 @@
 import { DeliveriesModule } from "../deliveries/deliveries.module";
+import { AdminAuditController } from "./presentation/http/admin-audit.controller";
+import { GetAdminAuditEventsUseCase } from "./application/use-cases/get-admin-audit-events/get-admin-audit-events.use-case";
 import { Module } from "@nestjs/common";
 import { IamModule } from "../iam/iam.module";
 import { ADMIN_DASHBOARD_READER } from "./application/ports/admin-dashboard-reader.port";
@@ -40,6 +42,7 @@ import { AdminReviewsListController } from "./presentation/http/admin-reviews.co
 @Module({
   imports: [DeliveriesModule, IamModule],
   controllers: [
+    AdminAuditController,
     AdminDashboardController,
     AdminUsersController,
     AdminRestaurantsListController,
@@ -50,6 +53,7 @@ import { AdminReviewsListController } from "./presentation/http/admin-reviews.co
     AdminReviewsListController,
   ],
   providers: [
+    GetAdminAuditEventsUseCase,
     { provide: ADMIN_DASHBOARD_READER, useClass: PrismaAdminDashboardReader },
     { provide: ADMIN_USER_READER, useClass: PrismaAdminUserReader },
     { provide: ADMIN_RESTAURANT_READER, useClass: PrismaAdminRestaurantReader },

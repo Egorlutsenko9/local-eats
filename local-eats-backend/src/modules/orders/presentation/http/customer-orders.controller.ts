@@ -45,6 +45,7 @@ function mapOrderToResponse(
 ): Omit<OrderResponseDto, "statusHistory"> & { statusHistory: [] } {
   return {
     version: order.version,
+    catalogVersion: order.catalogVersion,
     restaurantName: order.restaurantName,
     recipientName: order.recipientName,
     recipientPhone: order.recipientPhone,
@@ -121,6 +122,7 @@ export class CustomerOrdersController {
   ): Promise<{ id: string }> {
     const result = await this.createOrderUseCase.execute(
       CreateOrderCommand.create({
+        catalogVersion: dto.catalogVersion,
         expectedTotal: dto.expectedTotal,
         checkoutKey: dto.checkoutKey,
         recipientName: dto.recipientName,

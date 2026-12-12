@@ -11,6 +11,7 @@ import { EmptyOrderError } from "../errors/empty-order.error";
 import type { OrderItem } from "./order-item.entity";
 
 type OrderProps = {
+  catalogVersion?: number | null;
   checkoutKey?: string | null;
   checkoutFingerprint?: string | null;
   recipientName?: string | null;
@@ -48,6 +49,7 @@ type OrderProps = {
 };
 
 type CreateOrderProps = {
+  catalogVersion?: number | null;
   checkoutKey?: string | null;
   checkoutFingerprint?: string | null;
   recipientName?: string | null;
@@ -82,6 +84,7 @@ export class Order {
     const now = new Date();
 
     return new Order({
+      catalogVersion: p.catalogVersion ?? null,
       checkoutKey: p.checkoutKey,
       checkoutFingerprint: p.checkoutFingerprint,
       recipientName: p.recipientName,
@@ -345,6 +348,9 @@ export class Order {
 
   get checkoutKey(): string | null {
     return this.props.checkoutKey ?? null;
+  }
+  get catalogVersion(): number | null {
+    return this.props.catalogVersion ?? null;
   }
   get checkoutFingerprint(): string | null {
     return this.props.checkoutFingerprint ?? null;

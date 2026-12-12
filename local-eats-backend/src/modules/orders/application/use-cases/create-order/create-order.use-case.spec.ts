@@ -92,6 +92,7 @@ describe("CreateOrderUseCase", () => {
 
   const command = () =>
     CreateOrderCommand.create({
+      catalogVersion: 0,
       currentUserId: TEST_USER_ID,
       restaurantId: TEST_RESTAURANT_ID,
       customerAddressId: TEST_ADDRESS_ID,
@@ -101,6 +102,7 @@ describe("CreateOrderUseCase", () => {
 
   it("fails when items array is empty", async () => {
     const cmd = CreateOrderCommand.create({
+      catalogVersion: 0,
       currentUserId: TEST_USER_ID,
       restaurantId: TEST_RESTAURANT_ID,
       customerAddressId: TEST_ADDRESS_ID,
@@ -113,6 +115,7 @@ describe("CreateOrderUseCase", () => {
 
   it("fails when quantity is invalid", async () => {
     const cmd = CreateOrderCommand.create({
+      catalogVersion: 0,
       currentUserId: TEST_USER_ID,
       restaurantId: TEST_RESTAURANT_ID,
       customerAddressId: TEST_ADDRESS_ID,

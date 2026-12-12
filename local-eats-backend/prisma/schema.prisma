@@ -228,6 +228,7 @@ enum RestaurantStaffRole {
 }
 
 model Restaurant {
+  catalogRevision CatalogRevision?
   cuisine String @default("Інша кухня")
   id String @id @default(uuid())
 
@@ -402,6 +403,7 @@ enum Currency {
 }
 
 model Order {
+  catalogVersion Int? @map("catalog_version")
   version Int @default(0)
   checkoutKey String? @map("checkout_key")
   checkoutFingerprint String? @map("checkout_fingerprint")
@@ -770,7 +772,16 @@ model OutboxEvent {
   deliveredAt DateTime? @map("delivered_at")
   createdAt DateTime @default(now()) @map("created_at")
   @@index([deliveredAt, availableAt, leasedUntil])
+  @@index([createdAt, id], map: "idx_outbox_audit_chronology")
+  @@index([type, createdAt, id], map: "idx_outbox_audit_type_chronology")
   @@map("outbox_events")
+}
+
+model CatalogRevision {
+  restaurantId String @id @map("restaurant_id")
+  version Int @default(0)
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  @@map("catalog_revisions")
 }
 model OutboxReceipt {
   event OutboxEvent @relation(fields:[eventId],references:[id],onDelete:Cascade)

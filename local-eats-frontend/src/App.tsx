@@ -1,4 +1,10 @@
 import AdminDeliveryReassignmentPanel from './components/AdminDeliveryReassignmentPanel'
+import AdminAuditJournalPanel from './components/AdminAuditJournalPanel'
+import {
+  cartCatalogVersion,
+  quoteCurrentMenu,
+  type CheckoutQuote,
+} from './utils/catalog-version'
 import ComplaintsPage from './components/ComplaintsPage'
 import { formatMoney } from './utils/money'
 import {
@@ -1418,11 +1424,11 @@ function CheckoutPage() {
     isGuest,
   } = useApp()
   const pendingRestaurant = useRef<string | null>(null)
-  const [quote, setQuote] = useState<{
-    restaurantId: string
-    totalPrice: number
-  } | null>(null)
+  const [quote, setQuote] = useState<
+    (CheckoutQuote & { restaurantId: string }) | null
+  >(null)
   const confirmedQuotes = useRef<Record<string, number>>({})
+  const confirmedCatalogVersions = useRef<Record<string, number>>({})
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [source, setSource] = useState<'api' | 'fallback' | null>(null)
@@ -1505,6 +1511,20 @@ function CheckoutPage() {
         Object.entries(groupedByRestaurant),
         async ([restaurantId, items]) => {
           pendingRestaurant.current = restaurantId
+          const catalogVersion =
+            confirmedCatalogVersions.current[restaurantId] ??
+            cartCatalogVersion(items)
+          if (catalogVersion === null) {
+            const refreshed = quoteCurrentMenu(
+              restaurantId,
+              items,
+              await getRestaurantMenu(restaurantId),
+            )
+            setQuote({ restaurantId, ...refreshed })
+            throw new Error(
+              'Меню кошика потребує перевірки. Перегляньте актуальні позиції й підтвердьте їх.',
+            )
+          }
           const expectedTotal =
             confirmedQuotes.current[restaurantId] ??
             (items.reduce(
@@ -1522,10 +1542,12 @@ function CheckoutPage() {
             recipientPhone: form.customerPhone,
             paymentMethod: form.paymentMethod,
             expectedTotal,
+            catalogVersion,
           })
           const groupKey = checkoutKey(fingerprint)
           const response = await createOrder({
             restaurantId,
+            catalogVersion,
             expectedTotal,
             checkoutKey: groupKey,
             recipientName: form.customerName,
@@ -1562,14 +1584,18 @@ function CheckoutPage() {
         const payload = submitError.payload as {
           error?: {
             code?: string
-            details?: { quote?: { totalPrice: number } }
+            details?: { quote?: CheckoutQuote }
           }
         }
         const next = payload?.error?.details?.quote
-        if (next && Number.isFinite(next.totalPrice)) {
+        if (
+          next &&
+          Number.isFinite(next.totalPrice) &&
+          Number.isSafeInteger(next.catalogVersion) &&
+          next.catalogVersion >= 0
+        ) {
           const restaurantId = pendingRestaurant.current
-          if (restaurantId)
-            setQuote({ restaurantId, totalPrice: next.totalPrice })
+          if (restaurantId) setQuote({ restaurantId, ...next })
         }
       }
       setError(
@@ -1622,22 +1648,35 @@ function CheckoutPage() {
         {quote ? (
           <div className="panel" role="alert">
             <p>
-              Нова сума: {formatMoney(quote.totalPrice)} грн. Підтвердьте її
-              перед повторним оформленням.
+              Меню оновлено. Актуальна сума: {formatMoney(quote.totalPrice)}{' '}
+              грн. Перевірте позиції перед повторним оформленням.
             </p>
+            <ul>
+              {quote.items.map((item) => (
+                <li key={item.menuItemId}>
+                  {item.name} × {item.quantity}: {formatMoney(item.price)} грн
+                  за порцію
+                </li>
+              ))}
+            </ul>
             <button
               type="button"
               className="secondary-button"
+              disabled={loading}
               onClick={() => {
                 confirmedQuotes.current = {
                   ...confirmedQuotes.current,
                   [quote.restaurantId]: quote.totalPrice,
                 }
+                confirmedCatalogVersions.current = {
+                  ...confirmedCatalogVersions.current,
+                  [quote.restaurantId]: quote.catalogVersion,
+                }
                 setQuote(null)
                 setError(null)
               }}
             >
-              Погоджую нову суму
+              Погоджую актуальне меню і суму
             </button>
           </div>
         ) : null}
@@ -4008,6 +4047,7 @@ function AdminDashboardPage() {
   return (
     <main className="page container">
       <AdminDeliveryReassignmentPanel />
+      <AdminAuditJournalPanel />
       <div className="section-head">
         <div>
           <h2>Адмін-панель</h2>

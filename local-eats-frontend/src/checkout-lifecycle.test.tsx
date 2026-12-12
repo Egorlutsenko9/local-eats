@@ -9,9 +9,11 @@ import {
 } from '@testing-library/react'
 import App from './App'
 import type { CartItem, Order, PaymentInfo } from './types'
+import { ApiError } from './api/http'
 const state = vi.hoisted(() => ({
   cart: [] as CartItem[],
   createOrder: vi.fn(),
+  getRestaurantMenu: vi.fn(),
   createPayment: vi.fn(),
   payment: null as PaymentInfo | null,
   orders: [] as Order[],
@@ -61,6 +63,7 @@ vi.mock('./api/customersApi', () => ({
 vi.mock('./api/foodApi', async (original) => ({
   ...(await original<typeof import('./api/foodApi')>()),
   createOrder: state.createOrder,
+  getRestaurantMenu: state.getRestaurantMenu,
   getOrdersMe: async () => ({ data: state.orders, source: 'api' }),
 }))
 vi.mock('./api/paymentsApi', () => ({
@@ -142,6 +145,7 @@ beforeEach(() => {
   state.cart = [
     {
       id: 'dish',
+      catalogVersion: 0,
       name: 'Dish',
       restaurantId: 'r',
       price: 100,
@@ -154,10 +158,80 @@ beforeEach(() => {
   state.orders = []
   state.payment = null
   state.createOrder.mockReset()
+  state.getRestaurantMenu.mockReset()
   state.createPayment.mockReset()
   state.createPayment.mockResolvedValue(undefined)
 })
 afterEach(cleanup)
+it('requires explicit confirmation of a changed menu version even when the total is unchanged', async () => {
+  state.createOrder
+    .mockRejectedValueOnce(
+      new ApiError('Меню змінилося', 409, {
+        error: {
+          code: 'CATALOG_CHANGED',
+          details: {
+            quote: {
+              catalogVersion: 1,
+              totalPrice: 169,
+              items: [
+                {
+                  menuItemId: 'dish',
+                  name: 'Updated composition',
+                  price: 100,
+                  quantity: 1,
+                },
+              ],
+            },
+          },
+        },
+      }),
+    )
+    .mockResolvedValue({ data: order, source: 'api' })
+  await checkout()
+  await screen.findByText(/Updated composition/)
+  expect(state.createOrder).toHaveBeenCalledTimes(1)
+  expect(state.createOrder.mock.calls[0][0].catalogVersion).toBe(0)
+  const firstKey = state.createOrder.mock.calls[0][0].checkoutKey
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Погоджую актуальне меню і суму' }),
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Замовити' }))
+  await waitFor(() => expect(window.location.pathname).toBe('/customer/status'))
+  expect(state.createOrder.mock.calls[1][0]).toMatchObject({
+    catalogVersion: 1,
+    expectedTotal: 169,
+  })
+  expect(state.createOrder.mock.calls[1][0].checkoutKey).not.toBe(firstKey)
+})
+it('refreshes an old unversioned cart and requests confirmation before any checkout POST', async () => {
+  state.cart[0].catalogVersion = undefined
+  state.getRestaurantMenu.mockResolvedValue({
+    data: [
+      {
+        ...state.cart[0],
+        name: 'Current menu dish',
+        price: 120,
+        status: 'AVAILABLE',
+        catalogVersion: 4,
+      },
+    ],
+    catalogVersion: 4,
+    source: 'api',
+  })
+  state.createOrder.mockResolvedValue({ data: order, source: 'api' })
+  await checkout()
+  await screen.findByText(/Current menu dish/)
+  expect(state.createOrder).not.toHaveBeenCalled()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Погоджую актуальне меню і суму' }),
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Замовити' }))
+  await waitFor(() => expect(window.location.pathname).toBe('/customer/status'))
+  expect(state.createOrder.mock.calls[0][0]).toMatchObject({
+    catalogVersion: 4,
+    expectedTotal: 187,
+  })
+})
 it('actual checkout completion retires successful key before a fresh identical purchase', async () => {
   state.createOrder.mockResolvedValue({ data: order, source: 'api' })
   await checkout()

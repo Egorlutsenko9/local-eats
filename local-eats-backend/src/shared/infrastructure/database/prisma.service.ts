@@ -72,6 +72,12 @@ export class PrismaService
     await this.$connect();
   }
 
+  requireTransaction(): void {
+    if (!this.transactions.getStore()) {
+      throw new Error("An active UnitOfWork is required before this operation");
+    }
+  }
+
   async onModuleDestroy(): Promise<void> {
     await this.$disconnect();
   }

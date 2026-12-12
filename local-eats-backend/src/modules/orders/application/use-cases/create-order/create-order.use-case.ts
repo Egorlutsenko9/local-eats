@@ -1,5 +1,5 @@
 import { ConfigService } from "@nestjs/config";
-import { ConflictException } from "@nestjs/common";
+import { BadRequestException, ConflictException } from "@nestjs/common";
 import { createHash } from "crypto";
 import {
   UNIT_OF_WORK,
@@ -94,6 +94,15 @@ export class CreateOrderUseCase {
 
   async execute(command: CreateOrderCommand): Promise<{ orderId: string }> {
     return this.unitOfWork.run(async () => {
+      if (
+        !Number.isSafeInteger(command.catalogVersion) ||
+        command.catalogVersion < 0 ||
+        command.catalogVersion > 2147483647
+      ) {
+        throw new BadRequestException(
+          "A nonnegative catalogVersion is required",
+        );
+      }
       if (command.items.length === 0) {
         throw new EmptyOrderError();
       }
@@ -118,6 +127,7 @@ export class CreateOrderUseCase {
             customerAddressId: command.customerAddressId,
             paymentMethod: command.paymentMethod,
             expectedTotal: command.expectedTotal,
+            catalogVersion: command.catalogVersion,
             recipientName: command.recipientName,
             recipientPhone: command.recipientPhone,
             items: command.items,
@@ -157,6 +167,9 @@ export class CreateOrderUseCase {
       }
 
       const menuItemIds = command.items.map((i) => i.menuItemId);
+      const catalogVersion = await this.catalogOrderReader.lockCatalogVersion(
+        command.restaurantId,
+      );
       const catalogItems =
         await this.catalogOrderReader.getItemsByIds(menuItemIds);
 
@@ -219,18 +232,35 @@ export class CreateOrderUseCase {
       const totalPrice =
         Math.round((subtotal + deliveryFee + serviceFee) * 100) / 100;
 
-      if (
+      const versionChanged = command.catalogVersion !== catalogVersion;
+      const totalChanged =
         command.expectedTotal !== undefined &&
-        Math.round(command.expectedTotal * 100) !== Math.round(totalPrice * 100)
-      ) {
+        Math.round(command.expectedTotal * 100) !==
+          Math.round(totalPrice * 100);
+      if (versionChanged || totalChanged) {
         throw new ConflictException({
-          code: "QUOTE_CHANGED",
+          code: versionChanged ? "CATALOG_CHANGED" : "QUOTE_CHANGED",
           message:
-            "Сума змінилася. Перевірте нову суму та підтвердьте повторно.",
-          details: { quote: { subtotal, deliveryFee, serviceFee, totalPrice } },
+            "Меню або сума змінилися. Перевірте актуальні позиції й підтвердьте повторно.",
+          details: {
+            quote: {
+              catalogVersion,
+              subtotal,
+              deliveryFee,
+              serviceFee,
+              totalPrice,
+              items: command.items.map((item) => ({
+                menuItemId: item.menuItemId,
+                name: catalogMap.get(item.menuItemId)!.name,
+                price: catalogMap.get(item.menuItemId)!.price,
+                quantity: item.quantity,
+              })),
+            },
+          },
         });
       }
       const order = Order.create({
+        catalogVersion,
         restaurantDecisionDeadlineAt: new Date(
           Date.now() +
             Math.max(

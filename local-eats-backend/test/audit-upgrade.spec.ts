@@ -171,6 +171,17 @@ it("backfills genuine pre-upgrade rows without changing identifiers, settlement 
     const summary = await db.payment.findUniqueOrThrow({
       where: { id: row.id },
     });
+    const historicalOrder = await db.order.findUniqueOrThrow({
+      where: { id: row.orderId },
+    });
+    expect(historicalOrder.catalogVersion).toBeNull();
+    expect(
+      (
+        await db.catalogRevision.findUniqueOrThrow({
+          where: { restaurantId: historicalOrder.restaurantId },
+        })
+      ).version,
+    ).toBe(0);
     expect([
       summary.orderId,
       summary.provider,
@@ -309,7 +320,7 @@ it("refunds supported legacy CASH/MOCK only after adapter acknowledgement and ex
   ).rejects.toMatchObject({ status: 409 });
 });
 
-it("deploys all ten migrations fresh and completes a new CASH collection/refund through the real adapters", async () => {
+it("deploys all migrations fresh and completes a new CASH collection/refund through the real adapters", async () => {
   const freshName = database.replace("_test", "_fresh_test"),
     freshUrl = new URL(source!);
   freshUrl.pathname = "/" + freshName;

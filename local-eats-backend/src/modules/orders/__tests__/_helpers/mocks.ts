@@ -41,6 +41,7 @@ export function createMockCustomerOrderReader(): jest.Mocked<CustomerOrderReader
 
 export function createMockCatalogOrderReader(): jest.Mocked<CatalogOrderReader> {
   return {
+    lockCatalogVersion: jest.fn().mockResolvedValue(0),
     getItemsByIds: jest.fn(),
   };
 }
