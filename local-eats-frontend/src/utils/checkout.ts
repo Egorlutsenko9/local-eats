@@ -10,21 +10,38 @@ export async function submitCheckoutGroups<T>(
   }
 }
 
+const journalName = 'localeats-checkout-keys-v1'
+type JournalStorage = Pick<Storage, 'getItem' | 'setItem'>
+function readKeys(storage: JournalStorage): Record<string, string> {
+  try {
+    const value: unknown = JSON.parse(storage.getItem(journalName) ?? '{}')
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, string>)
+      : {}
+  } catch {
+    return {}
+  }
+}
 export function checkoutKey(
   fingerprint: string,
-  storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage,
+  storage: JournalStorage = localStorage,
 ): string {
-  const name = 'localeats-checkout-keys-v1'
-  let keys: Record<string, string> = {}
-  try {
-    keys = JSON.parse(storage.getItem(name) ?? '{}') as Record<string, string>
-  } catch {
-    keys = {}
-  }
+  const keys = readKeys(storage)
   const prior = keys[fingerprint]
   if (typeof prior === 'string') return prior
   const key = crypto.randomUUID()
   keys[fingerprint] = key
-  storage.setItem(name, JSON.stringify(keys))
+  storage.setItem(journalName, JSON.stringify(keys))
   return key
+}
+// Only the known completed purchase owns this entry. Other retry journals remain intact.
+export function retireCheckoutKey(
+  fingerprint: string,
+  expectedKey: string,
+  storage: JournalStorage = localStorage,
+): void {
+  const keys = readKeys(storage)
+  if (keys[fingerprint] !== expectedKey) return
+  delete keys[fingerprint]
+  storage.setItem(journalName, JSON.stringify(keys))
 }

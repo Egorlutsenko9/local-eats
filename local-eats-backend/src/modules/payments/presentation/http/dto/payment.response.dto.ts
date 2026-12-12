@@ -12,6 +12,7 @@ class PaymentAttemptResponseDto {
   @ApiProperty({ type: String, format: "date-time" }) expiresAt!: Date;
   @ApiProperty({ type: String, format: "date-time" }) createdAt!: Date;
   @ApiProperty() refundPending!: boolean;
+  @ApiPropertyOptional() reconciliationRequired?: boolean;
 }
 export class PaymentResponseDto {
   @ApiProperty({ type: [PaymentAttemptResponseDto] })

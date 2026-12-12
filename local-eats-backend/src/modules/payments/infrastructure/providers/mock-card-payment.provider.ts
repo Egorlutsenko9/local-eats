@@ -119,7 +119,14 @@ export class MockCardPaymentProvider implements PaymentProviderPort {
     const transaction = await this.prisma.mockProviderTransaction.findUnique({
       where: { attemptId: input.attemptId },
     });
-    if (!transaction || !["PAID", "REFUNDED"].includes(transaction.status))
+    if (
+      !transaction ||
+      transaction.id !== input.providerPaymentId ||
+      transaction.paymentId !== input.paymentId ||
+      Number(transaction.amount) !== input.amount ||
+      transaction.currency !== input.currency ||
+      !["PAID", "REFUNDED"].includes(transaction.status)
+    )
       throw new Error("MOCK settlement not confirmed");
     await this.prisma.mockProviderTransaction.update({
       where: { id: transaction.id },

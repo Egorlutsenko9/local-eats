@@ -6,7 +6,7 @@ import {
   UNIT_OF_WORK,
   type UnitOfWork,
 } from "../../../../../shared/application/unit-of-work.port";
-import { Inject, Injectable } from "@nestjs/common";
+import { ConflictException, Inject, Injectable } from "@nestjs/common";
 import { UUID } from "../../../../../shared/domain/value-objects/uuid.vo";
 import {
   DOMAIN_EVENT_PUBLISHER,
@@ -84,6 +84,16 @@ export class CreatePaymentUseCase {
         UUID.create(command.orderId),
       );
       if (existing) {
+        if (existing.status === "PENDING" && existing.provider !== "CASH") {
+          const known = await this.attempts.list(existing.id.value);
+          if (
+            !known.length ||
+            known.some((attempt) => attempt.reconciliationRequired)
+          )
+            throw new ConflictException(
+              "Legacy payment requires provider reconciliation; a new charge cannot be created",
+            );
+        }
         if (["PENDING", "PAID", "REFUNDED"].includes(existing.status)) return;
         if (
           !command.idempotencyKey ||

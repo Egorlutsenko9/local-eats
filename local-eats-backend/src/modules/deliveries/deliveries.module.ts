@@ -1,3 +1,4 @@
+import { ReassignCourierUseCase } from "./application/use-cases/reassign-courier.use-case";
 import { CourierQueueService } from "./application/services/courier-queue.service";
 import { Module } from "@nestjs/common";
 import { IamModule } from "../iam/iam.module";
@@ -31,6 +32,7 @@ import { AdminDeliveriesController } from "./presentation/http/admin-deliveries.
   ],
   providers: [
     CourierQueueService,
+    ReassignCourierUseCase,
     {
       provide: DELIVERY_PROBLEM_REPORT_REPOSITORY,
       useClass: PrismaDeliveryProblemReportRepository,

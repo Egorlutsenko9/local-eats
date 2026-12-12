@@ -26,17 +26,34 @@ export default function ComplaintsPage() {
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
-  const load = useCallback(async () => {
-    const rows = await getComplaints()
-    setComplaints(rows)
-    if (user?.role === 'CUSTOMER') {
-      const response = await getOrdersMe()
-      setOrders(response.data)
-    }
-  }, [user?.role])
+  const fetchPanel = useCallback(
+    async () => ({
+      complaints: await getComplaints(),
+      orders: user?.role === 'CUSTOMER' ? (await getOrdersMe()).data : [],
+    }),
+    [user?.role],
+  )
+  const load = async () => {
+    const result = await fetchPanel()
+    setComplaints(result.complaints)
+    setOrders(result.orders)
+  }
   useEffect(() => {
-    void load().catch((error) => setError(String(error)))
-  }, [load])
+    let active = true
+    void fetchPanel()
+      .then((result) => {
+        if (active) {
+          setComplaints(result.complaints)
+          setOrders(result.orders)
+        }
+      })
+      .catch((error) => {
+        if (active) setError(String(error))
+      })
+    return () => {
+      active = false
+    }
+  }, [fetchPanel])
   const register = async (event: FormEvent) => {
     event.preventDefault()
     setPending(true)

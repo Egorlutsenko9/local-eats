@@ -15,10 +15,19 @@ export class PrismaPaymentAttemptLedger implements PaymentAttemptLedger {
   async list(paymentId: string) {
     const rows = await this.prisma.paymentAttempt.findMany({
       where: { paymentId },
+      include: { payment: { select: { provider: true } } },
       orderBy: { createdAt: "desc" },
     });
     return Promise.all(
       rows.map(async (row) => ({
+        reconciliationRequired:
+          row.idempotencyKey === "legacy-import-v1" &&
+          row.payment.provider !== "CASH" &&
+          (row.payment.provider !== "MOCK" ||
+            !row.providerPaymentId ||
+            !(await this.prisma.mockProviderTransaction.findUnique({
+              where: { attemptId: row.id },
+            }))),
         id: row.id,
         status: row.status,
         providerPaymentId: row.providerPaymentId,
@@ -96,6 +105,39 @@ export class PrismaPaymentAttemptLedger implements PaymentAttemptLedger {
         );
       return false;
     }
+    if (attempt.status === "REFUNDED") {
+      await this.prisma.paymentCallback.create({
+        data: {
+          eventId: callback.eventId,
+          attemptId: attempt.id,
+          status: callback.status,
+        },
+      });
+      return false;
+    }
+    if (attempt.status === "PAID" && callback.status !== "PAID")
+      throw new ConflictException("Payment attempt already settled");
+    if (payment.provider === "MOCK") {
+      const transaction = await this.prisma.mockProviderTransaction.findUnique({
+        where: { attemptId: attempt.id },
+      });
+      if (
+        !transaction ||
+        transaction.id !== callback.providerPaymentId ||
+        transaction.paymentId !== payment.id.value ||
+        Number(transaction.amount) !== callback.amount ||
+        transaction.currency !== callback.currency
+      )
+        throw new PaymentProviderCallbackInvalidError(
+          "MOCK transaction identity does not match",
+        );
+      // A verified provider settlement updates the durable simulator fact before compensation.
+      if (transaction.status !== "REFUNDED")
+        await this.prisma.mockProviderTransaction.update({
+          where: { id: transaction.id },
+          data: { status: callback.status },
+        });
+    }
     const latest = await this.prisma.paymentAttempt.findFirst({
       where: { paymentId: payment.id.value },
       orderBy: { createdAt: "desc" },
@@ -122,7 +164,7 @@ export class PrismaPaymentAttemptLedger implements PaymentAttemptLedger {
       });
       return false;
     }
-    if (attempt.status === callback.status || attempt.status === "REFUNDED") {
+    if (attempt.status === callback.status) {
       await this.prisma.paymentCallback.create({
         data: {
           eventId: callback.eventId,
@@ -145,11 +187,6 @@ export class PrismaPaymentAttemptLedger implements PaymentAttemptLedger {
         status: callback.status,
       },
     });
-    if (payment.provider === "MOCK")
-      await this.prisma.mockProviderTransaction.updateMany({
-        where: { attemptId: attempt.id },
-        data: { status: callback.status },
-      });
     return true;
   }
   async recordStatus(payment: Payment): Promise<void> {
@@ -157,7 +194,10 @@ export class PrismaPaymentAttemptLedger implements PaymentAttemptLedger {
       where: { paymentId: payment.id.value },
       orderBy: { createdAt: "desc" },
     });
-    if (!attempt) return;
+    if (!attempt)
+      throw new ConflictException(
+        "Payment attempt missing; reconciliation required",
+      );
     const providerPaymentId =
       payment.providerPaymentId ??
       (payment.provider === "MOCK" ? `mock_${attempt.id}` : null);
@@ -195,9 +235,47 @@ export class PrismaPaymentAttemptLedger implements PaymentAttemptLedger {
     });
   }
   async requestRefund(paymentId: string): Promise<void> {
-    const attempts = await this.prisma.paymentAttempt.findMany({
-      where: { paymentId, status: "PAID" },
+    const payment = await this.prisma.payment.findUnique({
+      where: { id: paymentId },
     });
+    if (!payment || !["CASH", "MOCK"].includes(payment.provider))
+      throw new ConflictException(
+        "Unsupported refund provider; reconciliation required",
+      );
+    const known = await this.prisma.paymentAttempt.findMany({
+      where: { paymentId },
+    });
+    if (!known.length)
+      throw new ConflictException(
+        "Payment attempt missing; reconciliation required",
+      );
+    const attempts = known.filter((attempt) => attempt.status === "PAID");
+    if (
+      !attempts.length &&
+      !(
+        payment.status === "REFUNDED" &&
+        known.some((attempt) => attempt.status === "REFUNDED")
+      )
+    )
+      throw new ConflictException("No confirmed settlement to refund");
+    for (const attempt of attempts) {
+      if (payment.provider === "MOCK") {
+        const fact = await this.prisma.mockProviderTransaction.findUnique({
+          where: { attemptId: attempt.id },
+        });
+        if (
+          !fact ||
+          fact.id !== attempt.providerPaymentId ||
+          fact.paymentId !== paymentId ||
+          Number(fact.amount) !== Number(attempt.amount) ||
+          fact.currency !== attempt.currency ||
+          !["PAID", "REFUNDED"].includes(fact.status)
+        )
+          throw new ConflictException(
+            "Provider settlement unavailable; reconciliation required",
+          );
+      }
+    }
     for (const attempt of attempts)
       await this.prisma.paymentOperation.upsert({
         where: { attemptId_kind: { attemptId: attempt.id, kind: "REFUND" } },
@@ -213,7 +291,13 @@ export class PrismaPaymentAttemptLedger implements PaymentAttemptLedger {
     const attempts = await this.prisma.paymentAttempt.findMany({
       where: { paymentId: payment.id },
     });
+    if (!attempts.length)
+      throw new ConflictException(
+        "Payment attempt missing; reconciliation required",
+      );
     for (const attempt of attempts) {
+      if (attempt.status === "REFUNDED" || attempt.status === "CANCELLED")
+        continue;
       const kind = attempt.status === "PAID" ? "REFUND" : "RECONCILE";
       await this.prisma.paymentOperation.upsert({
         where: { attemptId_kind: { attemptId: attempt.id, kind } },

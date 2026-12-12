@@ -1,3 +1,5 @@
+import { ADMIN_DELIVERY_REASSIGNMENT } from "./application/ports/admin-delivery-reassignment.port";
+import { PrismaAdminDeliveryReassignment } from "./infrastructure/writers/prisma-admin-delivery-reassignment";
 import { RestaurantDeadlineWorker } from "./application/services/restaurant-deadline.worker";
 import { PaymentsModule } from "../payments/payments.module";
 import { Module } from "@nestjs/common";
@@ -36,6 +38,10 @@ import { RestaurantOrdersController } from "./presentation/http/restaurant-order
   controllers: [CustomerOrdersController, RestaurantOrdersController],
   providers: [
     RestaurantDeadlineWorker,
+    {
+      provide: ADMIN_DELIVERY_REASSIGNMENT,
+      useClass: PrismaAdminDeliveryReassignment,
+    },
     { provide: ORDER_REPOSITORY, useClass: PrismaOrderRepository },
     {
       provide: ORDER_STATUS_HISTORY_REPOSITORY,
@@ -60,6 +66,10 @@ import { RestaurantOrdersController } from "./presentation/http/restaurant-order
     MarkOrderReadyForPickupUseCase,
     CancelOrderUseCase,
   ],
-  exports: [ORDER_DELIVERY_READER, ORDER_DELIVERY_WRITER],
+  exports: [
+    ORDER_DELIVERY_READER,
+    ORDER_DELIVERY_WRITER,
+    ADMIN_DELIVERY_REASSIGNMENT,
+  ],
 })
 export class OrdersModule {}

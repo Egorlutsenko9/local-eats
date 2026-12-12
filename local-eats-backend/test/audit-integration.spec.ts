@@ -1,3 +1,5 @@
+import { PaymentProviderSelector } from "../src/modules/payments/application/services/payment-provider-selector";
+import { CreatePaymentUseCase } from "../src/modules/payments/application/use-cases/create-payment/create-payment.use-case";
 import { CreateOrderUseCase } from "../src/modules/orders/application/use-cases/create-order/create-order.use-case";
 import { CreateOrderCommand } from "../src/modules/orders/application/use-cases/create-order/create-order.command";
 import { PrismaCustomerOrderReader } from "../src/modules/orders/infrastructure/readers/prisma-customer-order-reader";
@@ -1039,4 +1041,139 @@ describe("Audit real PostgreSQL persistence regressions", () => {
       ).status,
     ).toBe("CREATED");
   });
+  it.each(["PENDING", "PAID"] as const)(
+    "compensates late attempt A while current attempt B stays %s, with retry and final replay",
+    async (currentStatus) => {
+      const f = await paymentFixture();
+      const fail = { ...f.payload, eventId: randomUUID(), status: "FAILED" };
+      fail.signature = mockCallbackSignature(fail, secret);
+      await f.callbacks.execute({
+        provider: PaymentProvider.MOCK,
+        payload: fail,
+      });
+      const create = new CreatePaymentUseCase(
+        f.repository,
+        f.reader,
+        f.orders,
+        f.events,
+        new PaymentProviderSelector(),
+        f.uow,
+        f.ledger,
+      );
+      await create.execute({
+        currentUserId: f.user.id,
+        orderId: f.order.id,
+        idempotencyKey: randomUUID(),
+      });
+      await f.worker.tick();
+      const latest = await prisma.paymentAttempt.findFirstOrThrow({
+        where: { paymentId: f.payment.id.value },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(latest.id).not.toBe(f.attempt.id);
+      if (currentStatus === "PAID") {
+        const paid = {
+          ...f.payload,
+          eventId: randomUUID(),
+          attemptId: latest.id,
+          providerPaymentId: latest.providerPaymentId,
+          status: "PAID",
+        };
+        paid.signature = mockCallbackSignature(paid, secret);
+        await f.callbacks.execute({
+          provider: PaymentProvider.MOCK,
+          payload: paid,
+        });
+      }
+      const late = { ...f.payload, eventId: randomUUID(), status: "PAID" };
+      late.signature = mockCallbackSignature(late, secret);
+      await f.callbacks.execute({
+        provider: PaymentProvider.MOCK,
+        payload: late,
+      });
+      const unavailable = Object.create(f.mock) as MockCardPaymentProvider;
+      unavailable.refund = async () => {
+        throw new Error("refund temporarily unavailable");
+      };
+      const failedWorker = new PaymentWorkflowWorker(
+        f.ledger,
+        [unavailable],
+        f.repository,
+        f.orders,
+        f.events,
+        f.uow,
+        f.callbacks,
+      );
+      await failedWorker.tick(new Date(Date.now() + 60_000));
+      expect(
+        (
+          await prisma.paymentOperation.findUniqueOrThrow({
+            where: {
+              attemptId_kind: { attemptId: f.attempt.id, kind: "REFUND" },
+            },
+          })
+        ).completedAt,
+      ).toBeNull();
+      const restarted = new PaymentWorkflowWorker(
+        f.ledger,
+        f.providers,
+        f.repository,
+        f.orders,
+        f.events,
+        f.uow,
+        f.callbacks,
+      );
+      await restarted.tick(new Date(Date.now() + 120_000));
+      expect(
+        (
+          await prisma.paymentAttempt.findUniqueOrThrow({
+            where: { id: f.attempt.id },
+          })
+        ).status,
+      ).toBe("REFUNDED");
+      expect(
+        (
+          await prisma.mockProviderTransaction.findUniqueOrThrow({
+            where: { attemptId: f.attempt.id },
+          })
+        ).status,
+      ).toBe("REFUNDED");
+      expect(
+        (
+          await prisma.payment.findUniqueOrThrow({
+            where: { id: f.payment.id.value },
+          })
+        ).status,
+      ).toBe(currentStatus);
+      expect(
+        (
+          await prisma.paymentAttempt.findUniqueOrThrow({
+            where: { id: latest.id },
+          })
+        ).status,
+      ).toBe(currentStatus);
+      for (const eventId of [late.eventId, randomUUID()]) {
+        const repeat = { ...late, eventId };
+        repeat.signature = mockCallbackSignature(repeat, secret);
+        await f.callbacks.execute({
+          provider: PaymentProvider.MOCK,
+          payload: repeat,
+        });
+      }
+      expect(
+        (
+          await prisma.paymentAttempt.findUniqueOrThrow({
+            where: { id: f.attempt.id },
+          })
+        ).status,
+      ).toBe("REFUNDED");
+      expect(
+        (
+          await prisma.mockProviderTransaction.findUniqueOrThrow({
+            where: { attemptId: f.attempt.id },
+          })
+        ).status,
+      ).toBe("REFUNDED");
+    },
+  );
 });

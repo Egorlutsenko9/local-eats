@@ -10,6 +10,7 @@ export type PaymentAttemptView = {
   expiresAt: Date;
   createdAt: Date;
   refundPending: boolean;
+  reconciliationRequired?: boolean;
 };
 export type PaymentOperation = {
   id: string;

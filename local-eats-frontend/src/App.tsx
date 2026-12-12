@@ -1,6 +1,11 @@
+import AdminDeliveryReassignmentPanel from './components/AdminDeliveryReassignmentPanel'
 import ComplaintsPage from './components/ComplaintsPage'
 import { formatMoney } from './utils/money'
-import { checkoutKey, submitCheckoutGroups } from './utils/checkout'
+import {
+  checkoutKey,
+  retireCheckoutKey,
+  submitCheckoutGroups,
+} from './utils/checkout'
 import {
   getManagedRestaurants,
   getAvailableDeliveries,
@@ -1495,6 +1500,7 @@ function CheckoutPage() {
       )
 
       let overallSource: 'api' | 'fallback' = 'api'
+      const completedKeys = new Map<string, [string, string]>()
       await submitCheckoutGroups(
         Object.entries(groupedByRestaurant),
         async ([restaurantId, items]) => {
@@ -1508,17 +1514,16 @@ function CheckoutPage() {
               DELIVERY_FEE_UAH * 100 +
               getRestaurantServiceFee(restaurantId) * 100) /
               100
-          const groupKey = checkoutKey(
-            JSON.stringify({
-              restaurantId,
-              items: items.map((item) => [item.id, item.qty, item.price]),
-              address: form.address,
-              recipientName: form.customerName,
-              recipientPhone: form.customerPhone,
-              paymentMethod: form.paymentMethod,
-              expectedTotal,
-            }),
-          )
+          const fingerprint = JSON.stringify({
+            restaurantId,
+            items: items.map((item) => [item.id, item.qty, item.price]),
+            address: form.address,
+            recipientName: form.customerName,
+            recipientPhone: form.customerPhone,
+            paymentMethod: form.paymentMethod,
+            expectedTotal,
+          })
+          const groupKey = checkoutKey(fingerprint)
           const response = await createOrder({
             restaurantId,
             expectedTotal,
@@ -1537,11 +1542,16 @@ function CheckoutPage() {
 
           if (form.paymentMethod === 'CARD_ONLINE' && response.source === 'api')
             await createPayment(response.data.id)
+          completedKeys.set(restaurantId, [fingerprint, groupKey])
           if (response.source === 'fallback') {
             overallSource = 'fallback'
           }
         },
-        ([restaurantId]) => removeRestaurantFromCart(restaurantId),
+        ([restaurantId]) => {
+          removeRestaurantFromCart(restaurantId)
+          const completed = completedKeys.get(restaurantId)
+          if (completed) retireCheckoutKey(...completed)
+        },
       )
 
       setSource(overallSource)
@@ -2968,6 +2978,9 @@ function PaymentsPage() {
                     <p key={attempt.id}>
                       Спроба {attempt.id.slice(0, 8)}: {attempt.status} ·{' '}
                       {formatMoney(attempt.amount)} {attempt.currency}
+                      {attempt.reconciliationRequired
+                        ? ' · Потрібна звірка з провайдером; нову оплату не створено'
+                        : null}
                       {attempt.refundPending
                         ? ' · Повернення очікує підтвердження'
                         : null}
@@ -3985,6 +3998,7 @@ function AdminDashboardPage() {
 
   return (
     <main className="page container">
+      <AdminDeliveryReassignmentPanel />
       <div className="section-head">
         <div>
           <h2>Адмін-панель</h2>

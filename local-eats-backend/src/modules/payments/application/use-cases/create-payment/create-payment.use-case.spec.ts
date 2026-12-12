@@ -59,6 +59,11 @@ describe("CreatePaymentUseCase", () => {
       providerSelector,
       { run: async (work) => work() },
       {
+        list: jest
+          .fn()
+          .mockResolvedValue([
+            { id: "known", status: "PENDING", reconciliationRequired: false },
+          ]),
         lockOrder: jest.fn(),
         open: jest.fn(),
         validateCallback: jest.fn().mockResolvedValue(true),

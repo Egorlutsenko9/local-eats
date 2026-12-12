@@ -321,6 +321,7 @@ export interface PaymentInfo {
     expiresAt: string
     createdAt: string
     refundPending: boolean
+    reconciliationRequired?: boolean
   }>
   id: string
   orderId: string

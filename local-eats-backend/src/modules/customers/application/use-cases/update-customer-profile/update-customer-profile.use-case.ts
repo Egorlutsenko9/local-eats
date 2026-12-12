@@ -38,7 +38,7 @@ export class UpdateCustomerProfileUseCase {
 
       const displayName =
         command.displayName !== undefined
-          ? command.displayName
+          ? command.displayName !== null
             ? CustomerDisplayName.create(command.displayName)
             : null
           : undefined;
