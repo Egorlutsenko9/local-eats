@@ -20,7 +20,8 @@ export type OrderDeliveryView = {
   restaurantId: string;
   courierId: string | null;
   status: OrderStatus;
-  deliveryAddressText: string;
+  deliveryAddressText?: string;
+  contactsRedacted?: boolean;
   courierLocation: { latitude: number; longitude: number } | null;
   pickedUpAt: Date | null;
   deliveredAt: Date | null;

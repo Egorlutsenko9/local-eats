@@ -10,6 +10,15 @@ import { DeliveryProblemReportPrismaMapper } from "./mappers/delivery-problem-re
 export class PrismaDeliveryProblemReportRepository implements DeliveryProblemReportRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  async lockOrder(orderId: string): Promise<void> {
+    await this.prisma
+      .$queryRaw`SELECT id FROM orders WHERE id=${orderId} FOR UPDATE`;
+  }
+  async countOpenByOrderId(orderId: string): Promise<number> {
+    return this.prisma.deliveryProblemReport.count({
+      where: { orderId, status: "OPEN" },
+    });
+  }
   async findById(id: UUID): Promise<DeliveryProblemReport | null> {
     const row = await this.prisma.deliveryProblemReport.findUnique({
       where: { id: id.value },

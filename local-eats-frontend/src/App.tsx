@@ -3623,7 +3623,10 @@ function CourierDashboardPage() {
                 <article className="order-card" key={order.id}>
                   <strong>#{order.publicCode}</strong>
                   <p>
-                    {order.restaurantName} · {order.address}
+                    {order.restaurantName} ·{' '}
+                    {order.contactsRedacted
+                      ? 'Контакти й адреса доступні після призначення'
+                      : order.address}
                   </p>
                   <button
                     className="secondary-button"
@@ -3651,7 +3654,10 @@ function CourierDashboardPage() {
                       <div>
                         <strong>#{order.publicCode}</strong>
                         <p>
-                          {order.restaurantName} {'>'} {order.address}
+                          {order.restaurantName} {'>'}{' '}
+                          {order.contactsRedacted
+                            ? 'Контакти й адреса приховані після завершення доставки'
+                            : order.address}
                         </p>
                       </div>
                       <div className="actions-row">
@@ -3721,7 +3727,10 @@ function CourierDashboardPage() {
                       <div>
                         <strong>#{order.publicCode}</strong>
                         <p>
-                          {order.restaurantName} {'>'} {order.address}
+                          {order.restaurantName} {'>'}{' '}
+                          {order.contactsRedacted
+                            ? 'Контакти й адреса приховані після завершення доставки'
+                            : order.address}
                         </p>
                         {courierReviewsByOrderId[order.id]?.length ? (
                           <p style={{ marginTop: '6px' }}>

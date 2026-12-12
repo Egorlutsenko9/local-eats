@@ -1,3 +1,11 @@
+import { OnMenuCatalogChangedHandler } from "./application/event-handlers/on-menu-catalog-changed.handler";
+import { MenuCategoryCreatedEvent } from "./domain/events/menu-category-created.event";
+import { MenuCategoryUpdatedEvent } from "./domain/events/menu-category-updated.event";
+import { MenuCategoryDeletedEvent } from "./domain/events/menu-category-deleted.event";
+import { MenuItemCreatedEvent } from "./domain/events/menu-item-created.event";
+import { MenuItemUpdatedEvent } from "./domain/events/menu-item-updated.event";
+import { MenuItemStatusChangedEvent } from "./domain/events/menu-item-status-changed.event";
+import { MenuItemDeletedEvent } from "./domain/events/menu-item-deleted.event";
 import { Inject, Module, OnModuleInit } from "@nestjs/common";
 import { IamModule } from "../iam/iam.module";
 import { RestaurantsModule } from "../restaurants/restaurants.module";
@@ -50,6 +58,7 @@ import { RestaurantBlockedEvent } from "../restaurants/domain/events/restaurant-
       useClass: PrismaCatalogReader,
     },
     OnRestaurantStatusChangedHandler,
+    OnMenuCatalogChangedHandler,
     CreateMenuCategoryUseCase,
     UpdateMenuCategoryUseCase,
     DeleteMenuCategoryUseCase,
@@ -66,9 +75,45 @@ export class CatalogModule implements OnModuleInit {
     @Inject(InProcessDomainEventPublisher)
     private readonly publisher: InProcessDomainEventPublisher,
     private readonly onRestaurantStatusChanged: OnRestaurantStatusChangedHandler,
+    private readonly onMenuChanged: OnMenuCatalogChangedHandler,
   ) {}
 
   onModuleInit(): void {
+    this.publisher.subscribe(
+      MenuCategoryCreatedEvent,
+      (event) => this.onMenuChanged.handle(event),
+      "catalog.invalidatePublicCatalog",
+    );
+    this.publisher.subscribe(
+      MenuCategoryUpdatedEvent,
+      (event) => this.onMenuChanged.handle(event),
+      "catalog.invalidatePublicCatalog",
+    );
+    this.publisher.subscribe(
+      MenuCategoryDeletedEvent,
+      (event) => this.onMenuChanged.handle(event),
+      "catalog.invalidatePublicCatalog",
+    );
+    this.publisher.subscribe(
+      MenuItemCreatedEvent,
+      (event) => this.onMenuChanged.handle(event),
+      "catalog.invalidatePublicCatalog",
+    );
+    this.publisher.subscribe(
+      MenuItemUpdatedEvent,
+      (event) => this.onMenuChanged.handle(event),
+      "catalog.invalidatePublicCatalog",
+    );
+    this.publisher.subscribe(
+      MenuItemStatusChangedEvent,
+      (event) => this.onMenuChanged.handle(event),
+      "catalog.invalidatePublicCatalog",
+    );
+    this.publisher.subscribe(
+      MenuItemDeletedEvent,
+      (event) => this.onMenuChanged.handle(event),
+      "catalog.invalidatePublicCatalog",
+    );
     this.publisher.subscribe(
       RestaurantApprovedEvent,
       (e) => this.onRestaurantStatusChanged.handle(e),

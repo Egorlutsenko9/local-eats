@@ -116,25 +116,75 @@ export class PrismaOrderDeliveryWriter implements OrderDeliveryWriter {
   async markProblem(
     orderId: string,
     actorUserId: string,
+    expectedVersion: number,
   ): Promise<OrderDeliveryView> {
     return this.prisma.$transaction(async () => {
+      await this.prisma
+        .$queryRaw`SELECT id FROM orders WHERE id=${orderId} FOR UPDATE`;
       const order = await this.loadOrder(orderId);
+      if (order.version !== expectedVersion)
+        throw new ConflictException(
+          "Delivery changed; reload before reporting",
+        );
+      await this.assertProblemActor(order, actorUserId);
+      if (order.status === "PROBLEM")
+        return { ...this.toView(orderId, order), version: order.version };
       order.markProblem();
       await this.saveDeliveryState(order, actorUserId);
       return this.toView(orderId, order);
     });
   }
-
   async resumeAfterProblem(
     orderId: string,
     actorUserId: string,
   ): Promise<OrderDeliveryView> {
     return this.prisma.$transaction(async () => {
+      await this.prisma
+        .$queryRaw`SELECT id FROM orders WHERE id=${orderId} FOR UPDATE`;
+      const actor = await this.prisma.user.findUnique({
+        where: { id: actorUserId },
+      });
+      if (actor?.role !== "ADMIN")
+        throw new ForbiddenException("Requires ADMIN role");
       const order = await this.loadOrder(orderId);
+      // Legacy reports did not put the order in PROBLEM. Closing those reports
+      // must not fabricate a fulfilment transition or reopen terminal orders.
+      if (order.status !== "PROBLEM")
+        return { ...this.toView(orderId, order), version: order.version };
       order.resumeAfterProblem();
       await this.saveDeliveryState(order, actorUserId);
       return this.toView(orderId, order);
     });
+  }
+  private async assertProblemActor(
+    order: ReturnType<typeof OrderPrismaMapper.toDomain>,
+    userId: string,
+  ): Promise<void> {
+    const actor = await this.prisma.user.findUnique({ where: { id: userId } });
+    const canLogin =
+      actor &&
+      (actor.status === "ACTIVE" ||
+        (actor.status === "BLOCKED" &&
+          actor.blockedUntil &&
+          actor.blockedUntil <= new Date()));
+    if (!canLogin) throw new ForbiddenException("Account is unavailable");
+    if (actor.role === "ADMIN") return;
+    if (actor.role === "COURIER") {
+      const courier = await this.prisma.courierProfile.findUnique({
+        where: { userId },
+      });
+      if (courier?.id !== order.courierId?.value)
+        throw new ForbiddenException("Courier assignment changed");
+      return;
+    }
+    const customer = await this.prisma.customerProfile.findUnique({
+      where: { id: order.customerId.value },
+    });
+    const staff = await this.prisma.restaurantStaff.count({
+      where: { restaurantId: order.restaurantId.value, userId },
+    });
+    if (customer?.userId !== userId && !staff)
+      throw new ForbiddenException("No current access to delivery");
   }
   private async assertCourier(
     courierId: string | null,

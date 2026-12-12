@@ -58,6 +58,8 @@ export function createMockRestaurantAccessReader(): jest.Mocked<RestaurantAccess
 
 export function createMockDeliveryProblemReportRepository(): jest.Mocked<DeliveryProblemReportRepository> {
   return {
+    lockOrder: jest.fn(),
+    countOpenByOrderId: jest.fn().mockResolvedValue(0),
     findById: jest.fn(),
     save: jest.fn(),
   };

@@ -479,9 +479,16 @@ function toOrder(raw: any): Order {
     restaurantName: String(
       raw.restaurantName ?? raw.restaurant?.name ?? 'Ресторан',
     ),
-    customerName: String(raw.recipientName ?? raw.customerName ?? 'Користувач'),
-    customerPhone: String(raw.recipientPhone ?? raw.customerPhone ?? ''),
-    address: String(raw.deliveryAddressText ?? raw.address ?? ''),
+    contactsRedacted: raw.contactsRedacted === true,
+    customerName: raw.contactsRedacted === true
+      ? ''
+      : String(raw.recipientName ?? raw.customerName ?? 'Користувач'),
+    customerPhone: raw.contactsRedacted === true
+      ? ''
+      : String(raw.recipientPhone ?? raw.customerPhone ?? ''),
+    address: raw.contactsRedacted === true
+      ? ''
+      : String(raw.deliveryAddressText ?? raw.address ?? ''),
     paymentMethod: (raw.paymentMethod ??
       'CARD_ONLINE') as Order['paymentMethod'],
     status: (raw.status ?? 'CREATED') as OrderStatus,
@@ -493,6 +500,7 @@ function toOrder(raw: any): Order {
     createdAt: new Date(raw.createdAt ?? Date.now()).toISOString(),
     courierName: raw.courierName ? String(raw.courierName) : undefined,
     courierLocation:
+      raw.contactsRedacted !== true &&
       raw?.courierLocation &&
       typeof raw.courierLocation === 'object' &&
       Number.isFinite(Number(raw.courierLocation.latitude)) &&

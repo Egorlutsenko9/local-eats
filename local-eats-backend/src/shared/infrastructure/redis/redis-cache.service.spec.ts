@@ -76,6 +76,11 @@ describe('RedisCacheService', () => {
     });
 
     describe('delete', () => {
+        it('rejects invalidation failure so durable consumers retry instead of acknowledging stale cache', async () => {
+            const svc = new RedisCacheService(makeClient({ del: jest.fn().mockRejectedValue(new Error('redis unavailable')) }), makeConfig());
+            await expect(svc.delete('catalog:public:r1')).rejects.toThrow('redis unavailable');
+        });
+
         it('calls del with prefixed key', async () => {
             // Arrange
             const client = makeClient({ del: jest.fn().mockResolvedValue(1) });

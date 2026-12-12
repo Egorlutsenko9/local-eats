@@ -1,3 +1,4 @@
+import { redactDeliveryContacts } from "./delivery-contact-projection";
 import { ForbiddenException, Inject, Injectable } from "@nestjs/common";
 import {
   COURIER_ACCESS_READER,
@@ -25,12 +26,14 @@ export class CourierQueueService {
       !(await this.couriers.isCourierReadyForDelivery(courier.courierProfileId))
     )
       return [];
-    return this.orders.findAvailable();
+    return (await this.orders.findAvailable()).map(redactDeliveryContacts);
   }
   async history(userId: string): Promise<OrderDeliveryView[]> {
     const courier = await this.couriers.findByUserId(userId);
     if (!courier) throw new ForbiddenException();
-    return this.orders.findHistory(courier.courierProfileId);
+    return (await this.orders.findHistory(courier.courierProfileId)).map(
+      redactDeliveryContacts,
+    );
   }
   async claim(userId: string, orderId: string): Promise<OrderDeliveryView> {
     const courier = await this.couriers.findByUserId(userId);

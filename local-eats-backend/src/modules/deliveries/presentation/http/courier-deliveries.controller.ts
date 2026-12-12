@@ -74,7 +74,7 @@ export class CourierDeliveriesController {
     @CurrentUser() user: AuthUser,
   ): Promise<DeliveryResponseDto[]> {
     return (await this.queue.available(user.userId)).map(
-      DeliveryResponseDto.fromView,
+      DeliveryResponseDto.fromCourierView,
     );
   }
   @Get("history")
@@ -82,7 +82,7 @@ export class CourierDeliveriesController {
   @ApiOkResponse({ type: [DeliveryResponseDto] })
   async history(@CurrentUser() user: AuthUser): Promise<DeliveryResponseDto[]> {
     return (await this.queue.history(user.userId)).map(
-      DeliveryResponseDto.fromView,
+      DeliveryResponseDto.fromCourierView,
     );
   }
   @Patch(":orderId/claim")
@@ -92,7 +92,7 @@ export class CourierDeliveriesController {
     @CurrentUser() user: AuthUser,
     @Param("orderId", ParseUUIDPipe) orderId: string,
   ): Promise<DeliveryResponseDto> {
-    return DeliveryResponseDto.fromView(
+    return DeliveryResponseDto.fromCourierView(
       await this.queue.claim(user.userId, orderId),
     );
   }
@@ -105,7 +105,7 @@ export class CourierDeliveriesController {
     const view = await this.getActiveDeliveryUseCase.execute(
       GetMyActiveDeliveryCommand.create({ currentUserId: user.userId }),
     );
-    return view ? DeliveryResponseDto.fromView(view) : null;
+    return view ? DeliveryResponseDto.fromCourierView(view) : null;
   }
 
   @Get(":orderId")
@@ -124,7 +124,7 @@ export class CourierDeliveriesController {
         orderId,
       }),
     );
-    return DeliveryResponseDto.fromView(view);
+    return DeliveryResponseDto.fromCourierView(view);
   }
 
   @Patch(":orderId/accept")
@@ -138,7 +138,7 @@ export class CourierDeliveriesController {
     const view = await this.acceptDeliveryUseCase.execute(
       AcceptDeliveryCommand.create({ currentUserId: user.userId, orderId }),
     );
-    return DeliveryResponseDto.fromView(view);
+    return DeliveryResponseDto.fromCourierView(view);
   }
 
   @Patch(":orderId/reject")
@@ -157,7 +157,7 @@ export class CourierDeliveriesController {
         reason: dto.reason,
       }),
     );
-    return DeliveryResponseDto.fromView(view);
+    return DeliveryResponseDto.fromCourierView(view);
   }
 
   @Patch(":orderId/pick-up")
@@ -171,7 +171,7 @@ export class CourierDeliveriesController {
     const view = await this.pickUpUseCase.execute(
       MarkOrderPickedUpCommand.create({ currentUserId: user.userId, orderId }),
     );
-    return DeliveryResponseDto.fromView(view);
+    return DeliveryResponseDto.fromCourierView(view);
   }
 
   @Patch(":orderId/start")
@@ -185,7 +185,7 @@ export class CourierDeliveriesController {
     const view = await this.startDeliveryUseCase.execute(
       StartDeliveryCommand.create({ currentUserId: user.userId, orderId }),
     );
-    return DeliveryResponseDto.fromView(view);
+    return DeliveryResponseDto.fromCourierView(view);
   }
 
   @Patch(":orderId/delivered")
@@ -199,7 +199,7 @@ export class CourierDeliveriesController {
     const view = await this.deliveredUseCase.execute(
       MarkOrderDeliveredCommand.create({ currentUserId: user.userId, orderId }),
     );
-    return DeliveryResponseDto.fromView(view);
+    return DeliveryResponseDto.fromCourierView(view);
   }
 
   @Patch(":orderId/location")

@@ -89,11 +89,11 @@ export class ReportDeliveryProblemUseCase {
         description: command.description,
       });
 
-      if (order.status !== "PROBLEM")
-        await this.orderWriter.markProblem(
-          command.orderId,
-          command.reporterUserId,
-        );
+      await this.orderWriter.markProblem(
+        command.orderId,
+        command.reporterUserId,
+        order.version ?? 0,
+      );
       await this.reportRepository.save(report);
 
       await this.eventPublisher.publishAll([

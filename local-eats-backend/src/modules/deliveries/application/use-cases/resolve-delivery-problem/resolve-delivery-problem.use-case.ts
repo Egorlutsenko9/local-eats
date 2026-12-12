@@ -37,17 +37,27 @@ export class ResolveDeliveryProblemUseCase {
     command: ResolveDeliveryProblemCommand,
   ): Promise<DeliveryProblemReport> {
     return this.unitOfWork.run(async () => {
-      const report = await this.reportRepository.findById(
+      let report = await this.reportRepository.findById(
         UUID.create(command.problemReportId),
       );
       if (!report) throw new DeliveryProblemReportNotFoundError();
 
-      await this.orderWriter.resumeAfterProblem(
-        report.orderId.value,
-        command.adminUserId,
+      await this.reportRepository.lockOrder(report.orderId.value);
+      report = await this.reportRepository.findById(
+        UUID.create(command.problemReportId),
       );
+      if (!report) throw new DeliveryProblemReportNotFoundError();
       report.resolve(new Date());
       await this.reportRepository.save(report);
+      if (
+        (await this.reportRepository.countOpenByOrderId(
+          report.orderId.value,
+        )) === 0
+      )
+        await this.orderWriter.resumeAfterProblem(
+          report.orderId.value,
+          command.adminUserId,
+        );
 
       await this.eventPublisher.publishAll([
         new DeliveryProblemResolvedEvent(

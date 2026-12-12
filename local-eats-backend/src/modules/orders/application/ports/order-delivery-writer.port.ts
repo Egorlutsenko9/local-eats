@@ -28,5 +28,9 @@ export interface OrderDeliveryWriter {
     orderId: string,
     actorUserId: string,
   ): Promise<OrderDeliveryView>;
-  markProblem(orderId: string, actorUserId: string): Promise<OrderDeliveryView>;
+  markProblem(
+    orderId: string,
+    actorUserId: string,
+    expectedVersion: number,
+  ): Promise<OrderDeliveryView>;
 }

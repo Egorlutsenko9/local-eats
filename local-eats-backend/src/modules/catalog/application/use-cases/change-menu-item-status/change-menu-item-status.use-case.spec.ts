@@ -13,7 +13,6 @@ import {
   createMockMenuItemRepository,
   createMockRestaurantAccessReader,
   createMockEventPublisher,
-  createMockCacheService,
 } from "../../../__tests__/_helpers/mocks";
 
 describe("ChangeMenuItemStatusUseCase", () => {
@@ -32,7 +31,6 @@ describe("ChangeMenuItemStatusUseCase", () => {
       menuItemRepository,
       restaurantAccessReader,
       eventPublisher,
-      undefined,
       { run: async (work) => work() },
     );
     menuItemRepository.save.mockResolvedValue(undefined);
@@ -104,24 +102,21 @@ describe("ChangeMenuItemStatusUseCase", () => {
     );
   });
 
-  it("invalidates public catalog cache after status change", async () => {
-    const cacheService = createMockCacheService();
-    cacheService.delete.mockResolvedValue(undefined);
-    const useCaseWithCache = new ChangeMenuItemStatusUseCase(
+  it("publishes restaurant-scoped mutation for durable after-commit invalidation", async () => {
+    const useCaseWithEvents = new ChangeMenuItemStatusUseCase(
       menuItemRepository,
       restaurantAccessReader,
       eventPublisher,
-      cacheService,
       { run: async (work) => work() },
     );
     const item = buildMenuItem();
     menuItemRepository.findById.mockResolvedValue(item);
     restaurantAccessReader.canManageRestaurant.mockResolvedValue(true);
 
-    await useCaseWithCache.execute(command(MenuItemStatus.UNAVAILABLE));
+    await useCaseWithEvents.execute(command(MenuItemStatus.UNAVAILABLE));
 
-    expect(cacheService.delete).toHaveBeenCalledWith(
-      `catalog:public:${item.restaurantId.value}`,
-    );
+    expect(eventPublisher.publishAll).toHaveBeenCalledWith([
+      expect.objectContaining({ restaurantId: item.restaurantId.value }),
+    ]);
   });
 });

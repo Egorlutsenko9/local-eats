@@ -2,7 +2,7 @@ import {
   UNIT_OF_WORK,
   type UnitOfWork,
 } from "../../../../../shared/application/unit-of-work.port";
-import { Inject, Injectable, Optional } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { UUID } from "../../../../../shared/domain/value-objects/uuid.vo";
 import { MenuCategoryNotFoundError } from "../../../domain/errors/menu-category-not-found.error";
 import { MenuCategoryHasItemsError } from "../../../domain/errors/menu-category-has-items.error";
@@ -20,8 +20,6 @@ import {
   DOMAIN_EVENT_PUBLISHER,
   type DomainEventPublisher,
 } from "../../../../../shared/domain/events/domain-event-publisher.port";
-import { CACHE_SERVICE } from "../../../../../shared/infrastructure/redis/redis.tokens";
-import type { CachePort } from "../../../../../shared/infrastructure/redis/cache.port";
 import type { DeleteMenuCategoryCommand } from "./delete-menu-category.command";
 
 @Injectable()
@@ -33,9 +31,6 @@ export class DeleteMenuCategoryUseCase {
     private readonly restaurantAccessReader: RestaurantAccessReader,
     @Inject(DOMAIN_EVENT_PUBLISHER)
     private readonly eventPublisher: DomainEventPublisher,
-    @Optional()
-    @Inject(CACHE_SERVICE)
-    private readonly cacheService: CachePort | undefined,
     @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
   ) {}
 
@@ -72,9 +67,6 @@ export class DeleteMenuCategoryUseCase {
           command.currentUserId,
         ),
       ]);
-      await this.cacheService?.delete(
-        `catalog:public:${category.restaurantId.value}`,
-      );
     });
   }
 }

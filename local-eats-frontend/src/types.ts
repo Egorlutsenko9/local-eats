@@ -156,6 +156,7 @@ export interface OrderItem {
 }
 
 export interface Order {
+  contactsRedacted?: boolean
   version?: number
   paymentStatus?: string
   restaurantDecisionDeadlineAt?: string
