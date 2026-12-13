@@ -1,4 +1,36 @@
-﻿import { useEffect, useState, type CSSProperties, type FormEvent, type InvalidEvent, type ReactNode, type SyntheticEvent } from 'react'
+import AdminDeliveryReassignmentPanel from './components/AdminDeliveryReassignmentPanel'
+import AdminAuditJournalPanel from './components/AdminAuditJournalPanel'
+import {
+  cartCatalogVersion,
+  quoteCurrentMenu,
+  type CheckoutQuote,
+} from './utils/catalog-version'
+import ComplaintsPage from './components/ComplaintsPage'
+import { formatMoney } from './utils/money'
+import {
+  checkoutKey,
+  retireCheckoutKey,
+  submitCheckoutGroups,
+} from './utils/checkout'
+import {
+  getManagedRestaurants,
+  getAvailableDeliveries,
+  claimDelivery,
+  declineDelivery,
+  cancelCustomerOrder,
+  getOrderDetails,
+} from './api/foodApi'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type InvalidEvent,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react'
 import {
   BrowserRouter,
   Link,
@@ -35,11 +67,33 @@ import {
   removeRestaurantManager,
   resolveDeliveryProblem,
 } from './api/adminApi'
-import { getNotifications, getUnreadNotificationsCount, markAllNotificationsAsRead, markNotificationAsRead } from './api/notificationsApi'
-import { createCourierReview, createRestaurantReview, getCourierReviews, getMyReviews, getRestaurantReviews } from './api/reviewsApi'
-import { getConversationMessages, getMyConversations, getOrCreateOrderConversation, markConversationAsRead, sendMessage } from './api/communicationApi'
+import {
+  getNotifications,
+  getUnreadNotificationsCount,
+  markAllNotificationsAsRead,
+  markNotificationAsRead,
+} from './api/notificationsApi'
+import {
+  createCourierReview,
+  createRestaurantReview,
+  getCourierReviews,
+  getMyReviews,
+  getRestaurantReviews,
+} from './api/reviewsApi'
+import {
+  getConversationMessages,
+  getMyConversations,
+  getOrCreateOrderConversation,
+  markConversationAsRead,
+  sendMessage,
+} from './api/communicationApi'
 import { createPayment, getPaymentByOrder } from './api/paymentsApi'
-import { createCustomerProfile, getCustomerAddresses, getCustomerProfile, updateCustomerProfile } from './api/customersApi'
+import {
+  createCustomerProfile,
+  getCustomerAddresses,
+  getCustomerProfile,
+  updateCustomerProfile,
+} from './api/customersApi'
 import { getAvailableCouriers, getMyCourierProfile } from './api/couriersApi'
 import { ApiError } from './api/http'
 import { DELIVERY_FEE_UAH, getRestaurantServiceFee } from './utils/pricing'
@@ -63,7 +117,7 @@ import type {
   RegisterRequest,
   Restaurant,
 } from './types'
-import './app.css'
+import './App.css'
 
 const roleHomePath: Record<FrontRole, string> = {
   customer: '/customer/restaurants',
@@ -99,7 +153,10 @@ const RESTAURANT_IMAGE_FALLBACK =
 const DISH_IMAGE_FALLBACK =
   'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="700" height="420"><rect width="100%" height="100%" fill="%23eef2ee"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%23607168" font-family="Arial" font-size="26">Страва</text></svg>'
 
-function applyImageFallback(event: SyntheticEvent<HTMLImageElement>, fallback: string): void {
+function applyImageFallback(
+  event: SyntheticEvent<HTMLImageElement>,
+  fallback: string,
+): void {
   const element = event.currentTarget
   if (element.src !== fallback) {
     element.src = fallback
@@ -117,7 +174,10 @@ function calculateOrderFees(
   for (const item of cart) {
     if (!item.restaurantId) continue
     if (!perRestaurantFees.has(item.restaurantId)) {
-      perRestaurantFees.set(item.restaurantId, item.restaurantServiceFee ?? getRestaurantServiceFee(item.restaurantId))
+      perRestaurantFees.set(
+        item.restaurantId,
+        item.restaurantServiceFee ?? getRestaurantServiceFee(item.restaurantId),
+      )
     }
   }
 
@@ -127,7 +187,10 @@ function calculateOrderFees(
   }
 
   const delivery = DELIVERY_FEE_UAH * restaurantCount
-  const service = Array.from(perRestaurantFees.values()).reduce((sum, fee) => sum + fee, 0)
+  const service = Array.from(perRestaurantFees.values()).reduce(
+    (sum, fee) => sum + fee,
+    0,
+  )
   return { delivery, service, total: subtotal + delivery + service }
 }
 
@@ -168,23 +231,27 @@ function getUaPhoneCaretPosition(maskedValue: string): number {
 function setUaPhoneValidity(event: InvalidEvent<HTMLInputElement>): void {
   const value = event.currentTarget.value.trim()
   if (!value) {
-    event.currentTarget.setCustomValidity("Вкажіть номер телефону.")
+    event.currentTarget.setCustomValidity('Вкажіть номер телефону.')
     return
   }
 
   if (!UA_PHONE_MASK_REGEX.test(value)) {
-    event.currentTarget.setCustomValidity("Введіть номер у форматі +38 (0XX) XXX-XX-XX")
+    event.currentTarget.setCustomValidity(
+      'Введіть номер у форматі +38 (0XX) XXX-XX-XX',
+    )
     return
   }
 
-  event.currentTarget.setCustomValidity("")
+  event.currentTarget.setCustomValidity('')
 }
 
 function clearFieldValidity(event: FormEvent<HTMLInputElement>): void {
-  event.currentTarget.setCustomValidity("")
+  event.currentTarget.setCustomValidity('')
 }
 
-function setRequiredFieldValidityUa(event: InvalidEvent<HTMLInputElement>): void {
+function setRequiredFieldValidityUa(
+  event: InvalidEvent<HTMLInputElement>,
+): void {
   if (event.currentTarget.validity.valueMissing) {
     event.currentTarget.setCustomValidity('Заповніть це поле.')
     return
@@ -231,7 +298,11 @@ function AppShell() {
     <div className="app">
       <header className="navbar">
         <div className="container nav-inner">
-          <button className="brand" type="button" onClick={() => navigate(roleHomePath[activeFrontRole])}>
+          <button
+            className="brand"
+            type="button"
+            onClick={() => navigate(roleHomePath[activeFrontRole])}
+          >
             <span className="brand-mark">LE</span>
             <span>LocalEats</span>
           </button>
@@ -239,33 +310,78 @@ function AppShell() {
           <nav className="nav-actions" aria-label="Головна навігація">
             {activeFrontRole === 'customer' ? (
               <>
-                <NavLink to="/customer/restaurants" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                <NavLink
+                  to="/customer/restaurants"
+                  className={({ isActive }) =>
+                    `nav-link ${isActive ? 'active' : ''}`
+                  }
+                >
                   Ресторани
                 </NavLink>
-                <NavLink to="/customer/cart" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                <NavLink
+                  to="/customer/cart"
+                  className={({ isActive }) =>
+                    `nav-link ${isActive ? 'active' : ''}`
+                  }
+                >
                   Кошик
                 </NavLink>
                 {!isGuest ? (
                   <>
-                    <NavLink to="/customer/checkout" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                    <NavLink
+                      to="/customer/checkout"
+                      className={({ isActive }) =>
+                        `nav-link ${isActive ? 'active' : ''}`
+                      }
+                    >
                       Оформлення
                     </NavLink>
-                    <NavLink to="/customer/status" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                    <NavLink
+                      to="/customer/status"
+                      className={({ isActive }) =>
+                        `nav-link ${isActive ? 'active' : ''}`
+                      }
+                    >
                       Статус
                     </NavLink>
-                    <NavLink to="/customer/profile" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                    <NavLink
+                      to="/customer/profile"
+                      className={({ isActive }) =>
+                        `nav-link ${isActive ? 'active' : ''}`
+                      }
+                    >
                       Профіль
                     </NavLink>
-                    <NavLink to="/customer/notifications" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                    <NavLink
+                      to="/customer/notifications"
+                      className={({ isActive }) =>
+                        `nav-link ${isActive ? 'active' : ''}`
+                      }
+                    >
                       Повідомлення
                     </NavLink>
-                    <NavLink to="/customer/reviews" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                    <NavLink
+                      to="/customer/reviews"
+                      className={({ isActive }) =>
+                        `nav-link ${isActive ? 'active' : ''}`
+                      }
+                    >
                       Відгуки
                     </NavLink>
-                    <NavLink to="/customer/messages" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                    <NavLink
+                      to="/customer/messages"
+                      className={({ isActive }) =>
+                        `nav-link ${isActive ? 'active' : ''}`
+                      }
+                    >
                       Чат
                     </NavLink>
-                    <NavLink to="/customer/payments" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                    <NavLink
+                      to="/customer/payments"
+                      className={({ isActive }) =>
+                        `nav-link ${isActive ? 'active' : ''}`
+                      }
+                    >
                       Платежі
                     </NavLink>
                   </>
@@ -277,20 +393,40 @@ function AppShell() {
             ) : null}
 
             {activeFrontRole === 'manager' ? (
-              <NavLink to="/manager/dashboard" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+              <NavLink
+                to="/manager/dashboard"
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? 'active' : ''}`
+                }
+              >
                 Кабінет ресторану
               </NavLink>
             ) : null}
 
             {activeFrontRole === 'courier' ? (
-              <NavLink to="/courier/dashboard" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+              <NavLink
+                to="/courier/dashboard"
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? 'active' : ''}`
+                }
+              >
                 Кабінет кур'єра
               </NavLink>
             ) : null}
 
             {activeFrontRole === 'admin' ? (
-              <NavLink to="/admin/dashboard" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+              <NavLink
+                to="/admin/dashboard"
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? 'active' : ''}`
+                }
+              >
                 Адмін-панель
+              </NavLink>
+            ) : null}
+            {!isGuest ? (
+              <NavLink to="/complaints" className="nav-link">
+                Скарги
               </NavLink>
             ) : null}
           </nav>
@@ -310,38 +446,148 @@ function AppShell() {
               {roleLabel[role]}
             </button>
           ))}
-          <span className="user-chip">{isGuest ? 'Гість' : user?.email ?? user?.phone ?? 'Користувач'}</span>
-          <button type="button" className="ghost-button" onClick={() => void logout()}>
+          <span className="user-chip">
+            {isGuest ? 'Гість' : (user?.email ?? user?.phone ?? 'Користувач')}
+          </span>
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={() => (isGuest ? navigate('/auth') : void logout())}
+          >
             {isGuest ? 'Увійти' : 'Вийти'}
           </button>
         </div>
       </header>
 
       <Routes>
-        <Route path="/" element={<Navigate to={roleHomePath[activeFrontRole]} replace />} />
+        <Route path="/complaints" element={<ComplaintsPage />} />
+        <Route
+          path="/"
+          element={<Navigate to={roleHomePath[activeFrontRole]} replace />}
+        />
 
-        <Route path="/customer/restaurants" element={<RoleGate role="customer"><RestaurantsPage /></RoleGate>} />
-        <Route path="/customer/restaurants/:id" element={<RoleGate role="customer"><RestaurantMenuPage /></RoleGate>} />
-        <Route path="/customer/cart" element={<RoleGate role="customer"><CustomerCartPage /></RoleGate>} />
-        <Route path="/customer/checkout" element={<RoleGate role="customer"><CheckoutPage /></RoleGate>} />
-        <Route path="/customer/status" element={<RoleGate role="customer"><StatusPage /></RoleGate>} />
-        <Route path="/customer/profile" element={<RoleGate role="customer"><ProfilePage /></RoleGate>} />
-        <Route path="/customer/notifications" element={<RoleGate role="customer"><NotificationsPage /></RoleGate>} />
-        <Route path="/customer/reviews" element={<RoleGate role="customer"><ReviewsPage /></RoleGate>} />
-        <Route path="/customer/messages" element={<RoleGate role="customer"><MessagesPage /></RoleGate>} />
-        <Route path="/customer/payments" element={<RoleGate role="customer"><PaymentsPage /></RoleGate>} />
+        <Route
+          path="/customer/restaurants"
+          element={
+            <RoleGate role="customer">
+              <RestaurantsPage />
+            </RoleGate>
+          }
+        />
+        <Route
+          path="/customer/restaurants/:id"
+          element={
+            <RoleGate role="customer">
+              <RestaurantMenuPage />
+            </RoleGate>
+          }
+        />
+        <Route
+          path="/customer/cart"
+          element={
+            <RoleGate role="customer">
+              <CustomerCartPage />
+            </RoleGate>
+          }
+        />
+        <Route
+          path="/customer/checkout"
+          element={
+            <RoleGate role="customer">
+              <CheckoutPage />
+            </RoleGate>
+          }
+        />
+        <Route
+          path="/customer/status"
+          element={
+            <RoleGate role="customer">
+              <StatusPage />
+            </RoleGate>
+          }
+        />
+        <Route
+          path="/customer/profile"
+          element={
+            <RoleGate role="customer">
+              <ProfilePage />
+            </RoleGate>
+          }
+        />
+        <Route
+          path="/customer/notifications"
+          element={
+            <RoleGate role="customer">
+              <NotificationsPage />
+            </RoleGate>
+          }
+        />
+        <Route
+          path="/customer/reviews"
+          element={
+            <RoleGate role="customer">
+              <ReviewsPage />
+            </RoleGate>
+          }
+        />
+        <Route
+          path="/customer/messages"
+          element={
+            <RoleGate role="customer">
+              <MessagesPage />
+            </RoleGate>
+          }
+        />
+        <Route
+          path="/customer/payments"
+          element={
+            <RoleGate role="customer">
+              <PaymentsPage />
+            </RoleGate>
+          }
+        />
 
-        <Route path="/manager/dashboard" element={<RoleGate role="manager"><ManagerDashboardPage /></RoleGate>} />
-        <Route path="/courier/dashboard" element={<RoleGate role="courier"><CourierDashboardPage /></RoleGate>} />
-        <Route path="/admin/dashboard" element={<RoleGate role="admin"><AdminDashboardPage /></RoleGate>} />
+        <Route
+          path="/manager/dashboard"
+          element={
+            <RoleGate role="manager">
+              <ManagerDashboardPage />
+            </RoleGate>
+          }
+        />
+        <Route
+          path="/courier/dashboard"
+          element={
+            <RoleGate role="courier">
+              <CourierDashboardPage />
+            </RoleGate>
+          }
+        />
+        <Route
+          path="/admin/dashboard"
+          element={
+            <RoleGate role="admin">
+              <AdminDashboardPage />
+            </RoleGate>
+          }
+        />
 
-        <Route path="*" element={<Navigate to={roleHomePath[activeFrontRole]} replace />} />
+        <Route
+          path="*"
+          element={<Navigate to={roleHomePath[activeFrontRole]} replace />}
+        />
       </Routes>
     </div>
   )
 }
 
-function RoleGate({ role, children }: { role: FrontRole; children: ReactNode }) {
+function RoleGate({
+  role,
+  children,
+}: {
+  role: FrontRole
+  children: ReactNode
+}) {
   const { allowedFrontRoles, authStatus } = useApp()
 
   if (authStatus !== 'authenticated') {
@@ -349,7 +595,9 @@ function RoleGate({ role, children }: { role: FrontRole; children: ReactNode }) 
   }
 
   if (!allowedFrontRoles.includes(role)) {
-    return <Navigate to={roleHomePath[allowedFrontRoles[0] ?? 'customer']} replace />
+    return (
+      <Navigate to={roleHomePath[allowedFrontRoles[0] ?? 'customer']} replace />
+    )
   }
 
   return <>{children}</>
@@ -357,7 +605,15 @@ function RoleGate({ role, children }: { role: FrontRole; children: ReactNode }) 
 
 function AuthPage() {
   const navigate = useNavigate()
-  const { authStatus, login, register, continueAsGuest, authError, clearAuthError } = useApp()
+  const {
+    authStatus,
+    isGuest,
+    login,
+    register,
+    continueAsGuest,
+    authError,
+    clearAuthError,
+  } = useApp()
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login')
   const [identifier, setIdentifier] = useState('')
   const [email, setEmail] = useState('')
@@ -366,7 +622,7 @@ function AuthPage() {
   const [pending, setPending] = useState(false)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
-  const [resetUserId, setResetUserId] = useState('')
+  const [resetToken, setResetToken] = useState('')
   const [resetNewPassword, setResetNewPassword] = useState('')
 
   useEffect(() => {
@@ -379,7 +635,7 @@ function AuthPage() {
     setEmail('')
     setPhone('')
     setPassword('')
-    setResetUserId('')
+    setResetToken('')
     setResetNewPassword('')
     setSuccessMessage(null)
     setLocalError(null)
@@ -387,10 +643,10 @@ function AuthPage() {
   }
 
   useEffect(() => {
-    if (authStatus === 'authenticated') {
+    if (authStatus === 'authenticated' && !isGuest) {
       navigate('/', { replace: true })
     }
-  }, [authStatus, navigate])
+  }, [authStatus, isGuest, navigate])
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -452,25 +708,32 @@ function AuthPage() {
         return
       }
 
-      await requestPasswordReset({ identifier: identifier.trim() })
-
-      if (!resetUserId.trim() || !resetNewPassword.trim()) {
-        setSuccessMessage('Запит прийнято. Введіть userId і новий пароль, щоб завершити відновлення.')
+      if (!resetToken.trim() || !resetNewPassword.trim()) {
+        await requestPasswordReset({ identifier: identifier.trim() })
+        setSuccessMessage(
+          'Запит прийнято. Введіть отриманий токен і новий пароль, щоб завершити відновлення.',
+        )
         return
       }
 
       await confirmPasswordReset({
-        userId: resetUserId.trim(),
+        token: resetToken.trim(),
         newPassword: resetNewPassword,
       })
 
-      setSuccessMessage('Пароль успішно змінено. Тепер увійдіть з новим паролем.')
+      setSuccessMessage(
+        'Пароль успішно змінено. Тепер увійдіть з новим паролем.',
+      )
       setMode('login')
       setPassword('')
       setResetNewPassword('')
-      setResetUserId('')
-    } catch {
-      // authError handled in AppContext / http layer
+      setResetToken('')
+    } catch (error) {
+      setLocalError(
+        error instanceof Error
+          ? error.message
+          : 'Не вдалося виконати запит. Спробуйте ще раз.',
+      )
     } finally {
       setPending(false)
     }
@@ -483,29 +746,57 @@ function AuthPage() {
         <p>Увійдіть, зареєструйтесь або відновіть пароль.</p>
 
         <div className="category-tabs">
-          <button type="button" className={`tab ${mode === 'login' ? 'active' : ''}`} onClick={() => switchMode('login')}>
+          <button
+            type="button"
+            className={`tab ${mode === 'login' ? 'active' : ''}`}
+            onClick={() => switchMode('login')}
+          >
             Вхід
           </button>
-          <button type="button" className={`tab ${mode === 'register' ? 'active' : ''}`} onClick={() => switchMode('register')}>
+          <button
+            type="button"
+            className={`tab ${mode === 'register' ? 'active' : ''}`}
+            onClick={() => switchMode('register')}
+          >
             Реєстрація
           </button>
         </div>
 
-        <form className="form-grid" noValidate onSubmit={(event) => void onSubmit(event)}>
+        <p className="muted">
+          Вхід через Google та Apple додамо в майбутньому.
+        </p>
+        <form
+          className="form-grid"
+          noValidate
+          onSubmit={(event) => void onSubmit(event)}
+        >
           {mode !== 'register' ? (
             <label className="form-group">
               <span>Email або телефон</span>
-              <input className="field" value={identifier} onChange={(event) => setIdentifier(event.target.value)} />
+              <input
+                className="field"
+                value={identifier}
+                onChange={(event) => setIdentifier(event.target.value)}
+              />
             </label>
           ) : (
             <>
               <label className="form-group">
                 <span>Email (необов?язково)</span>
-                <input className="field" type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+                <input
+                  className="field"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
               </label>
               <label className="form-group">
                 <span>Телефон (необов?язково)</span>
-                <input className="field" value={phone} onChange={(event) => setPhone(event.target.value)} />
+                <input
+                  className="field"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                />
               </label>
             </>
           )}
@@ -513,12 +804,23 @@ function AuthPage() {
           {mode === 'forgot' ? (
             <>
               <label className="form-group">
-                <span>User ID (для підтвердження)</span>
-                <input className="field" value={resetUserId} onChange={(event) => setResetUserId(event.target.value)} placeholder="UUID користувача" />
+                <span>Одноразовий токен</span>
+                <input
+                  className="field"
+                  value={resetToken}
+                  onChange={(event) => setResetToken(event.target.value)}
+                  placeholder="Токен відновлення"
+                />
               </label>
               <label className="form-group">
                 <span>Новий пароль</span>
-                <input className="field" type="password" value={resetNewPassword} onChange={(event) => setResetNewPassword(event.target.value)} minLength={8} />
+                <input
+                  className="field"
+                  type="password"
+                  value={resetNewPassword}
+                  onChange={(event) => setResetNewPassword(event.target.value)}
+                  minLength={8}
+                />
               </label>
             </>
           ) : (
@@ -564,13 +866,21 @@ function AuthPage() {
           </button>
 
           {mode === 'login' ? (
-            <button type="button" className="secondary-button auth-action-right" onClick={() => switchMode('forgot')}>
+            <button
+              type="button"
+              className="secondary-button auth-action-right"
+              onClick={() => switchMode('forgot')}
+            >
               Забули пароль?
             </button>
           ) : null}
 
           {mode === 'forgot' ? (
-            <button type="button" className="secondary-button auth-action-right" onClick={() => switchMode('login')}>
+            <button
+              type="button"
+              className="secondary-button auth-action-right"
+              onClick={() => switchMode('login')}
+            >
               Назад до входу
             </button>
           ) : null}
@@ -602,7 +912,11 @@ function RestaurantsPage() {
         setSource(response.source)
       } catch (loadError) {
         if (!active) return
-        setError(loadError instanceof Error ? loadError.message : 'Не вдалося завантажити ресторани.')
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : 'Не вдалося завантажити ресторани.',
+        )
       } finally {
         if (active) setLoading(false)
       }
@@ -619,7 +933,8 @@ function RestaurantsPage() {
       restaurant.name.toLowerCase().includes(query.toLowerCase()) ||
       restaurant.cuisine.toLowerCase().includes(query.toLowerCase())
     const byCuisine = cuisine === 'Усі кухні' || restaurant.cuisine === cuisine
-    const byRating = rating === 'Будь-який' || restaurant.rating >= Number(rating)
+    const byRating =
+      rating === 'Будь-який' || restaurant.rating >= Number(rating)
     return byQuery && byCuisine && byRating
   })
 
@@ -630,7 +945,10 @@ function RestaurantsPage() {
           <div className="hero-copy">
             <span className="eyebrow">Каталог ресторанів</span>
             <h1>Замовляй їжу онлайн та відстежуй статус в реальному часі</h1>
-            <p className="lead">Замовляй їжу онлайн, відстежуй статус і керуй замовленнями в одному сервісі.</p>
+            <p className="lead">
+              Замовляй їжу онлайн, відстежуй статус і керуй замовленнями в
+              одному сервісі.
+            </p>
             <div className="hero-stats">
               <div className="stat">
                 <strong>{restaurants.length}</strong>
@@ -671,42 +989,76 @@ function RestaurantsPage() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
-              <select className="field" value={cuisine} onChange={(event) => setCuisine(event.target.value)}>
+              <select
+                className="field"
+                value={cuisine}
+                onChange={(event) => setCuisine(event.target.value)}
+              >
                 <option>Усі кухні</option>
-                {[...new Set(restaurants.map((item) => item.cuisine))].map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
+                {[...new Set(restaurants.map((item) => item.cuisine))].map(
+                  (item) => (
+                    <option key={item}>{item}</option>
+                  ),
+                )}
               </select>
-              <select className="field" value={rating} onChange={(event) => setRating(event.target.value)}>
+              <select
+                className="field"
+                value={rating}
+                onChange={(event) => setRating(event.target.value)}
+              >
                 <option>Будь-який</option>
                 <option value="4.6">4.6+</option>
                 <option value="4.8">4.8+</option>
+                <option value="4.9">4.9+</option>
                 <option value="5">5.0</option>
               </select>
             </div>
 
             {filtered.length === 0 ? (
-              <EmptyBox text="За вашими фільтрами нічого не знайдено." />
+              <div>
+                <EmptyBox text="За вашими фільтрами нічого не знайдено." />
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => {
+                    setQuery('')
+                    setCuisine('Усі кухні')
+                    setRating('Будь-який')
+                  }}
+                >
+                  Скинути фільтри
+                </button>
+              </div>
             ) : (
               <div className="grid restaurant-grid">
                 {filtered.map((restaurant) => (
-                  <Link key={restaurant.id} className="restaurant-card" to={`/customer/restaurants/${restaurant.id}`}>
+                  <Link
+                    key={restaurant.id}
+                    className="restaurant-card"
+                    to={`/customer/restaurants/${restaurant.id}`}
+                  >
                     <img
                       className="card-image"
                       src={restaurant.image}
                       alt={restaurant.name}
-                      onError={(event) => applyImageFallback(event, RESTAURANT_IMAGE_FALLBACK)}
+                      onError={(event) =>
+                        applyImageFallback(event, RESTAURANT_IMAGE_FALLBACK)
+                      }
                     />
                     <div className="card-body">
                       <div className="restaurant-meta">
                         <h3>{restaurant.name}</h3>
-                        <span className="tag">★ {restaurant.rating.toFixed(1)}</span>
+                        <span className="tag">
+                          ★ {restaurant.rating.toFixed(1)}
+                        </span>
                       </div>
                       <p>
-                        {restaurant.cuisine} · доставка {restaurant.deliveryFee} грн · сервіс {restaurant.serviceFee} грн
+                        {restaurant.cuisine} · доставка {restaurant.deliveryFee}{' '}
+                        грн · сервіс {restaurant.serviceFee} грн
                       </p>
                       <p>
-                        {restaurant.deliveryTime} · {restaurant.workingHours} · {restaurant.priceTier}
+                        {restaurant.deliveryTime} · {restaurant.workingHours} ·{' '}
+                        {restaurant.priceTier}
                       </p>
                       <div className="tag-row">
                         {restaurant.tags.map((tag) => (
@@ -752,25 +1104,41 @@ function RestaurantMenuPage() {
       setLoading(true)
       setError(null)
       try {
-        const [restaurantsResult, menuResult] = await Promise.all([getRestaurants(), getRestaurantMenu(id)])
+        const [restaurantsResult, menuResult] = await Promise.all([
+          getRestaurants(),
+          getRestaurantMenu(id),
+        ])
         if (!active) return
 
-        const found = restaurantsResult.data.find((item) => item.id === id) ?? null
+        const found =
+          restaurantsResult.data.find((item) => item.id === id) ?? null
         setRestaurant(found)
         setMenu(menuResult.data)
-        setSource(menuResult.source === 'api' && restaurantsResult.source === 'api' ? 'api' : 'fallback')
+        setSource(
+          menuResult.source === 'api' && restaurantsResult.source === 'api'
+            ? 'api'
+            : 'fallback',
+        )
 
         const reviewsResult = await getRestaurantReviews(id)
         if (!active) return
         setRestaurantReviews(
           reviewsResult.data
             .filter((item) => item.target === 'RESTAURANT')
-            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+            .sort(
+              (a, b) =>
+                new Date(b.createdAt).getTime() -
+                new Date(a.createdAt).getTime(),
+            )
             .slice(0, 6),
         )
       } catch (loadError) {
         if (!active) return
-        setError(loadError instanceof Error ? loadError.message : 'Не вдалося завантажити меню.')
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : 'Не вдалося завантажити меню.',
+        )
       } finally {
         if (active) setLoading(false)
       }
@@ -783,7 +1151,10 @@ function RestaurantMenuPage() {
   }, [id])
 
   const categories = ['Усі', ...new Set(menu.map((item) => item.category))]
-  const visible = category === 'Усі' ? menu : menu.filter((item) => item.category === category)
+  const visible =
+    category === 'Усі'
+      ? menu
+      : menu.filter((item) => item.category === category)
 
   if (loading) {
     return <LoadingBox text="Завантажуємо меню..." />
@@ -800,11 +1171,19 @@ function RestaurantMenuPage() {
   return (
     <main className="page container">
       <section className="restaurant-top">
-        <div className="restaurant-banner" style={{ '--restaurant-image': `url(${restaurant.image})` } as CSSProperties}>
+        <div
+          className="restaurant-banner"
+          style={
+            {
+              '--restaurant-image': `url(${restaurant.image})`,
+            } as CSSProperties
+          }
+        >
           <span className="eyebrow">{restaurant.cuisine}</span>
           <h1>{restaurant.name}</h1>
           <p>
-            ★ {restaurant.rating.toFixed(1)} · {restaurant.deliveryTime} · доставка {restaurant.deliveryFee} грн
+            ★ {restaurant.rating.toFixed(1)} · {restaurant.deliveryTime} ·
+            доставка {restaurant.deliveryFee} грн
           </p>
         </div>
 
@@ -813,7 +1192,7 @@ function RestaurantMenuPage() {
           {source ? <SourceBadge source={source} /> : null}
           <div className="summary-row">
             <span>Мін. замовлення</span>
-            <strong>150 грн</strong>
+            <strong>{formatMoney(restaurant.minOrderAmount ?? 0)} грн</strong>
           </div>
           <div className="summary-row">
             <span>Доставка</span>
@@ -827,7 +1206,13 @@ function RestaurantMenuPage() {
             <span>Час роботи</span>
             <strong>{restaurant.workingHours}</strong>
           </div>
-          <hr style={{ border: 0, borderTop: '1px solid #e5e7eb', margin: '12px 0' }} />
+          <hr
+            style={{
+              border: 0,
+              borderTop: '1px solid #e5e7eb',
+              margin: '12px 0',
+            }}
+          />
           <h3 style={{ marginBottom: '8px' }}>Відгуки про ресторан</h3>
           {restaurantReviews.length === 0 ? (
             <p style={{ color: '#6b7280' }}>Поки що немає відгуків.</p>
@@ -851,7 +1236,12 @@ function RestaurantMenuPage() {
 
       <div className="category-tabs">
         {categories.map((item) => (
-          <button key={item} type="button" className={`tab ${item === category ? 'active' : ''}`} onClick={() => setCategory(item)}>
+          <button
+            key={item}
+            type="button"
+            className={`tab ${item === category ? 'active' : ''}`}
+            onClick={() => setCategory(item)}
+          >
             {item}
           </button>
         ))}
@@ -865,7 +1255,13 @@ function RestaurantMenuPage() {
         <section className="grid dish-grid">
           {visible.map((dish) => (
             <article key={dish.id} className="dish-card">
-              <img src={dish.image} alt={dish.name} onError={(event) => applyImageFallback(event, DISH_IMAGE_FALLBACK)} />
+              <img
+                src={dish.image}
+                alt={dish.name}
+                onError={(event) =>
+                  applyImageFallback(event, DISH_IMAGE_FALLBACK)
+                }
+              />
               <div className="dish-info">
                 <div>
                   <h3>{dish.name}</h3>
@@ -876,10 +1272,22 @@ function RestaurantMenuPage() {
                   <button
                     type="button"
                     className="secondary-button"
+                    disabled={
+                      dish.status === 'UNAVAILABLE' || dish.status === 'HIDDEN'
+                    }
                     onClick={() => {
-                      addToCart({ ...dish, restaurantServiceFee: restaurant.serviceFee })
+                      addToCart({
+                        ...dish,
+                        restaurantServiceFee: restaurant.serviceFee,
+                      })
                       setAddedDishId(dish.id)
-                      setTimeout(() => setAddedDishId((current) => (current === dish.id ? null : current)), 1200)
+                      setTimeout(
+                        () =>
+                          setAddedDishId((current) =>
+                            current === dish.id ? null : current,
+                          ),
+                        1200,
+                      )
                     }}
                   >
                     {addedDishId === dish.id ? 'Додано в кошик' : 'Додати'}
@@ -913,20 +1321,36 @@ function CustomerCartPage() {
           ) : (
             cart.map((item) => (
               <article key={item.id} className="cart-item">
-                <img src={item.image} alt={item.name} onError={(event) => applyImageFallback(event, DISH_IMAGE_FALLBACK)} />
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  onError={(event) =>
+                    applyImageFallback(event, DISH_IMAGE_FALLBACK)
+                  }
+                />
                 <div>
                   <h3>{item.name}</h3>
                   <p>{item.price} грн за порцію</p>
                   <div className="qty">
-                    <button type="button" onClick={() => changeCartQty(item.id, -1)}>
+                    <button
+                      type="button"
+                      onClick={() => changeCartQty(item.id, -1)}
+                    >
                       -
                     </button>
                     <strong>{item.qty}</strong>
-                    <button type="button" onClick={() => changeCartQty(item.id, 1)}>
+                    <button
+                      type="button"
+                      onClick={() => changeCartQty(item.id, 1)}
+                    >
                       +
                     </button>
                   </div>
-                  <button type="button" className="ghost-button cart-remove" onClick={() => removeFromCart(item.id)}>
+                  <button
+                    type="button"
+                    className="ghost-button cart-remove"
+                    onClick={() => removeFromCart(item.id)}
+                  >
                     Видалити
                   </button>
                 </div>
@@ -965,21 +1389,24 @@ function OrderSummary({
       <h2>Підсумок</h2>
       <div className="summary-row">
         <span>Страви</span>
-        <strong>{subtotal} грн</strong>
+        <strong>{formatMoney(subtotal)} грн</strong>
       </div>
       <div className="summary-row">
         <span>Доставка</span>
-        <strong>{delivery} грн</strong>
+        <strong>{formatMoney(delivery)} грн</strong>
       </div>
       <div className="summary-row">
         <span>Сервіс</span>
-        <strong>{service} грн</strong>
+        <strong>{formatMoney(service)} грн</strong>
       </div>
       <div className="summary-row total">
         <span>Разом</span>
-        <span>{total} грн</span>
+        <span>{formatMoney(total)} грн</span>
       </div>
-      <Link className={`primary-button link-button ${total === 0 ? 'disabled' : ''}`} to={linkTo}>
+      <Link
+        className={`primary-button link-button ${total === 0 ? 'disabled' : ''}`}
+        to={linkTo}
+      >
         {cta}
       </Link>
     </aside>
@@ -988,14 +1415,29 @@ function OrderSummary({
 
 function CheckoutPage() {
   const navigate = useNavigate()
-  const { cart, cartSubtotal, clearCart, user, isGuest } = useApp()
+  const {
+    cart,
+    cartSubtotal,
+    clearCart,
+    removeRestaurantFromCart,
+    user,
+    isGuest,
+  } = useApp()
+  const pendingRestaurant = useRef<string | null>(null)
+  const [quote, setQuote] = useState<
+    (CheckoutQuote & { restaurantId: string }) | null
+  >(null)
+  const confirmedQuotes = useRef<Record<string, number>>({})
+  const confirmedCatalogVersions = useRef<Record<string, number>>({})
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [source, setSource] = useState<'api' | 'fallback' | null>(null)
   const [savedAddresses, setSavedAddresses] = useState<CustomerAddress[]>([])
   const [form, setForm] = useState({
     customerName: '',
-    customerPhone: formatUaPhoneForDisplay(user?.phone ?? UA_PHONE_MASK_TEMPLATE),
+    customerPhone: formatUaPhoneForDisplay(
+      user?.phone ?? UA_PHONE_MASK_TEMPLATE,
+    ),
     address: '',
     customerAddressId: '',
     paymentMethod: 'CARD_ONLINE' as PaymentMethod,
@@ -1054,36 +1496,113 @@ function CheckoutPage() {
     setLoading(true)
     setError(null)
     try {
-      const groupedByRestaurant = cart.reduce<Record<string, typeof cart>>((acc, item) => {
-        if (!acc[item.restaurantId]) acc[item.restaurantId] = []
-        acc[item.restaurantId].push(item)
-        return acc
-      }, {})
+      const groupedByRestaurant = cart.reduce<Record<string, typeof cart>>(
+        (acc, item) => {
+          if (!acc[item.restaurantId]) acc[item.restaurantId] = []
+          acc[item.restaurantId].push(item)
+          return acc
+        },
+        {},
+      )
 
       let overallSource: 'api' | 'fallback' = 'api'
-      for (const [restaurantId, items] of Object.entries(groupedByRestaurant)) {
-        const response = await createOrder({
-          restaurantId,
-          paymentMethod: form.paymentMethod,
-          customerAddressId: form.customerAddressId || undefined,
-          deliveryAddressText: form.address,
-          customerComment: '',
-          items: items.map((item) => ({
-            menuItemId: item.id,
-            quantity: item.qty,
-          })),
-        })
+      const completedKeys = new Map<string, [string, string]>()
+      await submitCheckoutGroups(
+        Object.entries(groupedByRestaurant),
+        async ([restaurantId, items]) => {
+          pendingRestaurant.current = restaurantId
+          const catalogVersion =
+            confirmedCatalogVersions.current[restaurantId] ??
+            cartCatalogVersion(items)
+          if (catalogVersion === null) {
+            const refreshed = quoteCurrentMenu(
+              restaurantId,
+              items,
+              await getRestaurantMenu(restaurantId),
+            )
+            setQuote({ restaurantId, ...refreshed })
+            throw new Error(
+              'Меню кошика потребує перевірки. Перегляньте актуальні позиції й підтвердьте їх.',
+            )
+          }
+          const expectedTotal =
+            confirmedQuotes.current[restaurantId] ??
+            (items.reduce(
+              (sum, item) => sum + Math.round(item.price * 100) * item.qty,
+              0,
+            ) +
+              DELIVERY_FEE_UAH * 100 +
+              getRestaurantServiceFee(restaurantId) * 100) /
+              100
+          const fingerprint = JSON.stringify({
+            restaurantId,
+            items: items.map((item) => [item.id, item.qty, item.price]),
+            address: form.address,
+            recipientName: form.customerName,
+            recipientPhone: form.customerPhone,
+            paymentMethod: form.paymentMethod,
+            expectedTotal,
+            catalogVersion,
+          })
+          const groupKey = checkoutKey(fingerprint)
+          const response = await createOrder({
+            restaurantId,
+            catalogVersion,
+            expectedTotal,
+            checkoutKey: groupKey,
+            recipientName: form.customerName,
+            recipientPhone: form.customerPhone,
+            paymentMethod: form.paymentMethod,
+            customerAddressId: form.customerAddressId || undefined,
+            deliveryAddressText: form.address,
+            customerComment: '',
+            items: items.map((item) => ({
+              menuItemId: item.id,
+              quantity: item.qty,
+            })),
+          })
 
-        if (response.source === 'fallback') {
-          overallSource = 'fallback'
-        }
-      }
+          if (form.paymentMethod === 'CARD_ONLINE' && response.source === 'api')
+            await createPayment(response.data.id)
+          completedKeys.set(restaurantId, [fingerprint, groupKey])
+          if (response.source === 'fallback') {
+            overallSource = 'fallback'
+          }
+        },
+        ([restaurantId]) => {
+          removeRestaurantFromCart(restaurantId)
+          const completed = completedKeys.get(restaurantId)
+          if (completed) retireCheckoutKey(...completed)
+        },
+      )
 
       setSource(overallSource)
       clearCart()
       navigate('/customer/status')
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Не вдалося оформити замовлення.')
+      if (submitError instanceof ApiError && submitError.status === 409) {
+        const payload = submitError.payload as {
+          error?: {
+            code?: string
+            details?: { quote?: CheckoutQuote }
+          }
+        }
+        const next = payload?.error?.details?.quote
+        if (
+          next &&
+          Number.isFinite(next.totalPrice) &&
+          Number.isSafeInteger(next.catalogVersion) &&
+          next.catalogVersion >= 0
+        ) {
+          const restaurantId = pendingRestaurant.current
+          if (restaurantId) setQuote({ restaurantId, ...next })
+        }
+      }
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : 'Не вдалося оформити замовлення.',
+      )
     } finally {
       setLoading(false)
     }
@@ -1099,8 +1618,15 @@ function CheckoutPage() {
           </div>
         </div>
         <div className="panel form-grid">
-          <div className="empty-note">Гість може переглядати меню і додавати в кошик, але не оформлювати замовлення.</div>
-          <button className="primary-button" type="button" onClick={() => navigate('/auth')}>
+          <div className="empty-note">
+            Гість може переглядати меню і додавати в кошик, але не оформлювати
+            замовлення.
+          </div>
+          <button
+            className="primary-button"
+            type="button"
+            onClick={() => navigate('/auth')}
+          >
             Увійти або зареєструватися
           </button>
         </div>
@@ -1119,13 +1645,56 @@ function CheckoutPage() {
       </div>
 
       <section className="checkout-layout">
-        <form className="panel form-grid" onSubmit={(event) => void submitOrder(event)}>
+        {quote ? (
+          <div className="panel" role="alert">
+            <p>
+              Меню оновлено. Актуальна сума: {formatMoney(quote.totalPrice)}{' '}
+              грн. Перевірте позиції перед повторним оформленням.
+            </p>
+            <ul>
+              {quote.items.map((item) => (
+                <li key={item.menuItemId}>
+                  {item.name} × {item.quantity}: {formatMoney(item.price)} грн
+                  за порцію
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={loading}
+              onClick={() => {
+                confirmedQuotes.current = {
+                  ...confirmedQuotes.current,
+                  [quote.restaurantId]: quote.totalPrice,
+                }
+                confirmedCatalogVersions.current = {
+                  ...confirmedCatalogVersions.current,
+                  [quote.restaurantId]: quote.catalogVersion,
+                }
+                setQuote(null)
+                setError(null)
+              }}
+            >
+              Погоджую актуальне меню і суму
+            </button>
+          </div>
+        ) : null}
+        <form
+          className="panel form-grid"
+          onSubmit={(event) => void submitOrder(event)}
+        >
           <label className="form-group">
             <span>Ім'я</span>
             <input
               className="field"
               value={form.customerName}
-              onChange={(event) => setForm((prev) => ({ ...prev, customerName: event.target.value }))}
+              onChange={(event) =>
+                setForm((prev) => ({
+                  ...prev,
+                  customerName: event.target.value,
+                }))
+              }
               onInvalid={setRequiredFieldValidityUa}
               onInput={clearFieldValidity}
               required
@@ -1139,21 +1708,24 @@ function CheckoutPage() {
               placeholder={UA_PHONE_MASK_TEMPLATE}
               pattern="\+38 \(0\d{2}\) \d{3}-\d{2}-\d{2}"
               value={form.customerPhone}
-              onChange={(event) =>
-                {
-                  const formatted = formatUaPhoneForDisplay(event.target.value)
-                  setForm((prev) => ({
-                    ...prev,
-                    customerPhone: formatted,
-                  }))
-                  const caretPosition = getUaPhoneCaretPosition(formatted)
-                  window.setTimeout(() => {
-                    event.currentTarget.setSelectionRange(caretPosition, caretPosition)
-                  }, 0)
-                }
+              onChange={(event) => {
+                const input = event.currentTarget
+                const formatted = formatUaPhoneForDisplay(input.value)
+                setForm((prev) => ({
+                  ...prev,
+                  customerPhone: formatted,
+                }))
+                const caretPosition = getUaPhoneCaretPosition(formatted)
+                window.setTimeout(() => {
+                  input.setSelectionRange(caretPosition, caretPosition)
+                }, 0)
+              }}
+              onFocus={(event) =>
+                placePhoneCaretAtFirstPlaceholder(event.currentTarget)
               }
-              onFocus={(event) => placePhoneCaretAtFirstPlaceholder(event.currentTarget)}
-              onClick={(event) => placePhoneCaretAtFirstPlaceholder(event.currentTarget)}
+              onClick={(event) =>
+                placePhoneCaretAtFirstPlaceholder(event.currentTarget)
+              }
               onInvalid={setUaPhoneValidity}
               onInput={clearFieldValidity}
               required
@@ -1166,9 +1738,15 @@ function CheckoutPage() {
               value={form.customerAddressId}
               onChange={(event) => {
                 const selectedId = event.target.value
-                const selectedAddress = savedAddresses.find((item) => item.id === selectedId)
+                const selectedAddress = savedAddresses.find(
+                  (item) => item.id === selectedId,
+                )
                 if (!selectedAddress) {
-                  setForm((prev) => ({ ...prev, customerAddressId: '', address: '' }))
+                  setForm((prev) => ({
+                    ...prev,
+                    customerAddressId: '',
+                    address: '',
+                  }))
                   return
                 }
                 setForm((prev) => ({
@@ -1193,7 +1771,11 @@ function CheckoutPage() {
               placeholder="Наприклад: Київ, вул. Хрещатик, 10"
               value={form.address}
               onChange={(event) =>
-                setForm((prev) => ({ ...prev, address: event.target.value, customerAddressId: '' }))
+                setForm((prev) => ({
+                  ...prev,
+                  address: event.target.value,
+                  customerAddressId: '',
+                }))
               }
               onInvalid={setRequiredFieldValidityUa}
               onInput={clearFieldValidity}
@@ -1209,7 +1791,12 @@ function CheckoutPage() {
                   type="radio"
                   name="payment"
                   checked={form.paymentMethod === 'CARD_ONLINE'}
-                  onChange={() => setForm((prev) => ({ ...prev, paymentMethod: 'CARD_ONLINE' }))}
+                  onChange={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      paymentMethod: 'CARD_ONLINE',
+                    }))
+                  }
                 />
                 Карткою онлайн
               </label>
@@ -1218,7 +1805,12 @@ function CheckoutPage() {
                   type="radio"
                   name="payment"
                   checked={form.paymentMethod === 'CASH_ON_DELIVERY'}
-                  onChange={() => setForm((prev) => ({ ...prev, paymentMethod: 'CASH_ON_DELIVERY' }))}
+                  onChange={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      paymentMethod: 'CASH_ON_DELIVERY',
+                    }))
+                  }
                 />
                 Готівкою кур'єру
               </label>
@@ -1227,7 +1819,11 @@ function CheckoutPage() {
 
           {error ? <InlineError text={error} /> : null}
 
-          <button className="primary-button" type="submit" disabled={loading || cart.length === 0}>
+          <button
+            className="primary-button"
+            type="submit"
+            disabled={loading || cart.length === 0}
+          >
             {loading ? 'Оформлюємо...' : 'Замовити'}
           </button>
         </form>
@@ -1245,11 +1841,20 @@ function CheckoutPage() {
 
 function StatusPage() {
   const [orders, setOrders] = useState<Order[]>([])
-  const [courierLocation, setCourierLocation] = useState<{ latitude: number; longitude: number } | null>(null)
+  const [courierLocation, setCourierLocation] = useState<{
+    latitude: number
+    longitude: number
+  } | null>(null)
   const [source, setSource] = useState<'api' | 'fallback' | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [problemType, setProblemType] = useState<'COURIER_DELAY' | 'WRONG_ADDRESS' | 'DAMAGED_ORDER' | 'MISSING_ITEMS' | 'OTHER'>('OTHER')
+  const [problemType, setProblemType] = useState<
+    | 'COURIER_DELAY'
+    | 'WRONG_ADDRESS'
+    | 'DAMAGED_ORDER'
+    | 'MISSING_ITEMS'
+    | 'OTHER'
+  >('OTHER')
   const [problemDescription, setProblemDescription] = useState('')
   const [problemPending, setProblemPending] = useState(false)
   const [problemResult, setProblemResult] = useState<string | null>(null)
@@ -1269,9 +1874,19 @@ function StatusPage() {
         setSource(response.source)
 
         const currentOrder =
-          response.data.find((item) => !['DELIVERED', 'CANCELLED'].includes(item.status)) ?? response.data[0]
+          response.data.find(
+            (item) =>
+              !['DELIVERED', 'CANCELLED', 'REJECTED_BY_RESTAURANT'].includes(
+                item.status,
+              ),
+          ) ?? response.data[0]
         if (currentOrder) {
-          const canShowCourierLocation = ['ASSIGNED_TO_COURIER', 'PICKED_UP', 'DELIVERING', 'DELIVERED'].includes(currentOrder.status)
+          const canShowCourierLocation = [
+            'ASSIGNED_TO_COURIER',
+            'PICKED_UP',
+            'DELIVERING',
+            'DELIVERED',
+          ].includes(currentOrder.status)
           if (!canShowCourierLocation) {
             setCourierLocation(null)
           } else {
@@ -1289,7 +1904,11 @@ function StatusPage() {
         }
       } catch (loadError) {
         if (!active) return
-        setError(loadError instanceof Error ? loadError.message : 'Не вдалося завантажити статус.')
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : 'Не вдалося завантажити статус.',
+        )
       } finally {
         if (active && !silent) setLoading(false)
       }
@@ -1298,7 +1917,12 @@ function StatusPage() {
     void load()
     const intervalId = window.setInterval(() => {
       const activeTag = document.activeElement?.tagName?.toUpperCase() ?? ''
-      if (activeTag === 'INPUT' || activeTag === 'SELECT' || activeTag === 'TEXTAREA' || activeTag === 'BUTTON') {
+      if (
+        activeTag === 'INPUT' ||
+        activeTag === 'SELECT' ||
+        activeTag === 'TEXTAREA' ||
+        activeTag === 'BUTTON'
+      ) {
         return
       }
       void load(true)
@@ -1313,7 +1937,13 @@ function StatusPage() {
   if (loading) return <LoadingBox text="Оновлюємо статус замовлення..." />
   if (error) return <ErrorBox text={error} />
 
-  const order = orders.find((item) => !['DELIVERED', 'CANCELLED'].includes(item.status)) ?? orders[0]
+  const order =
+    orders.find(
+      (item) =>
+        !['DELIVERED', 'CANCELLED', 'REJECTED_BY_RESTAURANT'].includes(
+          item.status,
+        ),
+    ) ?? orders[0]
   if (!order) return <EmptyBox text="Замовлень поки немає." />
   const deliveredOrders = orders.filter((item) => item.status === 'DELIVERED')
 
@@ -1360,7 +1990,11 @@ function StatusPage() {
       setProblemDescription('')
       setProblemResult('Проблему зафіксовано. Адміністратор отримає звернення.')
     } catch (problemError) {
-      setProblemResult(problemError instanceof Error ? problemError.message : 'Не вдалося надіслати звернення.')
+      setProblemResult(
+        problemError instanceof Error
+          ? problemError.message
+          : 'Не вдалося надіслати звернення.',
+      )
     } finally {
       setProblemPending(false)
     }
@@ -1374,14 +2008,22 @@ function StatusPage() {
           {source ? <SourceBadge source={source} /> : null}
         </div>
         <h1>Статус: {orderStatusLabel[order.status]}</h1>
-        <p className="lead">Ресторан: {order.restaurantName}. Сума: {order.total} грн.</p>
+        <p className="lead">
+          Ресторан: {order.restaurantName}. Сума: {formatMoney(order.total)}{' '}
+          грн.
+        </p>
 
         <div className="map-preview">
           {courierLocation ? (
             <iframe
               title="Локація кур'єра"
               src={`https://maps.google.com/maps?q=${courierLocation.latitude},${courierLocation.longitude}&z=15&output=embed`}
-              style={{ width: '100%', height: '100%', border: 0, borderRadius: '14px' }}
+              style={{
+                width: '100%',
+                height: '100%',
+                border: 0,
+                borderRadius: '14px',
+              }}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
             />
@@ -1390,9 +2032,13 @@ function StatusPage() {
           )}
         </div>
         {courierLocation ? (
-          <div className="actions-row" style={{ marginTop: '-6px', justifyContent: 'space-between' }}>
+          <div
+            className="actions-row"
+            style={{ marginTop: '-6px', justifyContent: 'space-between' }}
+          >
             <p className="lead">
-              Локація курʼєра: {courierLocation.latitude.toFixed(5)}, {courierLocation.longitude.toFixed(5)}
+              Локація курʼєра: {courierLocation.latitude.toFixed(5)},{' '}
+              {courierLocation.longitude.toFixed(5)}
             </p>
             <a
               className="secondary-button"
@@ -1405,7 +2051,8 @@ function StatusPage() {
           </div>
         ) : (
           <p className="lead" style={{ marginTop: '-6px' }}>
-            Локація курʼєра зʼявиться після натискання курʼєром кнопки «Оновити локацію».
+            Локація курʼєра зʼявиться після натискання курʼєром кнопки «Оновити
+            локацію».
           </p>
         )}
 
@@ -1415,7 +2062,9 @@ function StatusPage() {
               key={step.key}
               className={`step ${activeIndex > index ? 'done' : ''} ${activeIndex === index ? 'active' : ''}`}
             >
-              <div className="step-dot">{activeIndex > index ? '✓' : index + 1}</div>
+              <div className="step-dot">
+                {activeIndex > index ? '✓' : index + 1}
+              </div>
               <span>{step.label}</span>
             </div>
           ))}
@@ -1423,7 +2072,9 @@ function StatusPage() {
 
         {order.status === 'DELIVERED' ? (
           <>
-            <p className="lead" style={{ marginTop: '12px' }}>Замовлення успішно доставлено.</p>
+            <p className="lead" style={{ marginTop: '12px' }}>
+              Замовлення успішно доставлено.
+            </p>
             <div className="actions-row status-finish-actions">
               <Link className="secondary-button" to="/customer/restaurants">
                 Замовити ще
@@ -1457,11 +2108,21 @@ function StatusPage() {
         ) : null}
 
         {canReportProblem ? (
-          <form className="panel form-grid" style={{ marginTop: '12px' }} onSubmit={(event) => void submitProblem(event)}>
+          <form
+            className="panel form-grid"
+            style={{ marginTop: '12px' }}
+            onSubmit={(event) => void submitProblem(event)}
+          >
             <h3>Проблема з доставкою</h3>
             <label className="form-group">
               <span>Тип проблеми</span>
-              <select className="field" value={problemType} onChange={(event) => setProblemType(event.target.value as typeof problemType)}>
+              <select
+                className="field"
+                value={problemType}
+                onChange={(event) =>
+                  setProblemType(event.target.value as typeof problemType)
+                }
+              >
                 <option value="COURIER_DELAY">Кур'єр запізнюється</option>
                 <option value="WRONG_ADDRESS">Неправильна адреса</option>
                 <option value="MISSING_ITEMS">Не вистачає позицій</option>
@@ -1480,7 +2141,11 @@ function StatusPage() {
               />
             </label>
             {problemResult ? <InlineSuccess text={problemResult} /> : null}
-            <button className="secondary-button" type="submit" disabled={problemPending}>
+            <button
+              className="secondary-button"
+              type="submit"
+              disabled={problemPending}
+            >
               {problemPending ? 'Надсилаємо...' : 'Повідомити про проблему'}
             </button>
           </form>
@@ -1494,10 +2159,15 @@ function ProfilePage() {
   const [profileName, setProfileName] = useState('Користувач')
   const [profileNameInput, setProfileNameInput] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
-  const [profileSaveMessage, setProfileSaveMessage] = useState<string | null>(null)
+  const [profileSaveMessage, setProfileSaveMessage] = useState<string | null>(
+    null,
+  )
   const [profileSaveError, setProfileSaveError] = useState<string | null>(null)
   const [addresses, setAddresses] = useState<string[]>([])
   const [orders, setOrders] = useState<Order[]>([])
+  const nameDirty = useRef(false)
+  const detailsDialog = useRef<HTMLDialogElement>(null)
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [source, setSource] = useState<'api' | 'fallback' | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -1523,7 +2193,7 @@ function ProfilePage() {
         if (!active) return
         const nextName = profile.displayName?.trim() || 'Користувач'
         setProfileName(nextName)
-        setProfileNameInput(nextName)
+        if (!nameDirty.current) setProfileNameInput(nextName)
         setAddresses(
           customerAddresses.map((address) => formatAddressLine(address)),
         )
@@ -1531,7 +2201,11 @@ function ProfilePage() {
         setSource(customerOrders.source)
       } catch (loadError) {
         if (!active) return
-        setError(loadError instanceof Error ? loadError.message : 'Не вдалося завантажити профіль.')
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : 'Не вдалося завантажити профіль.',
+        )
       } finally {
         if (active && !silent) setLoading(false)
       }
@@ -1547,6 +2221,12 @@ function ProfilePage() {
       window.clearInterval(intervalId)
     }
   }, [])
+
+  useEffect(() => {
+    const dialog = detailsDialog.current
+    if (selectedOrder && dialog && !dialog.open) dialog.showModal()
+    else if (!selectedOrder && dialog?.open) dialog.close()
+  }, [selectedOrder])
 
   if (loading) return <LoadingBox text="Завантажуємо профіль..." />
   if (error) return <ErrorBox text={error} />
@@ -1565,9 +2245,14 @@ function ProfilePage() {
     try {
       await updateCustomerProfile({ displayName: trimmed })
       setProfileName(trimmed)
+      nameDirty.current = false
       setProfileSaveMessage("Ім'я оновлено.")
     } catch (saveError) {
-      setProfileSaveError(saveError instanceof Error ? saveError.message : "Не вдалося зберегти ім'я.")
+      setProfileSaveError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Не вдалося зберегти ім'я.",
+      )
     } finally {
       setSavingProfile(false)
     }
@@ -1583,6 +2268,62 @@ function ProfilePage() {
         {source ? <SourceBadge source={source} /> : null}
       </div>
 
+      <dialog
+        className="panel"
+        ref={detailsDialog}
+        onCancel={() => setSelectedOrder(null)}
+        aria-label="Деталі замовлення"
+      >
+        {selectedOrder ? (
+          <>
+            <h3>
+              #{selectedOrder.publicCode} · {selectedOrder.restaurantName}
+            </h3>
+            <p>
+              {selectedOrder.address} · {formatMoney(selectedOrder.total)} грн
+            </p>
+            {selectedOrder.items.map((item) => (
+              <p key={item.dishId}>
+                {item.name} × {item.qty}
+              </p>
+            ))}
+            {selectedOrder.status === 'DELIVERED' ? (
+              <Link to={`/customer/reviews?orderId=${selectedOrder.id}`}>
+                Залишити відгук
+              </Link>
+            ) : null}
+            {selectedOrder.status === 'CREATED' ? (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => {
+                  void cancelCustomerOrder(selectedOrder.id)
+                    .then(() => {
+                      setSelectedOrder(null)
+                      setOrders((rows) =>
+                        rows.map((row) =>
+                          row.id === selectedOrder.id
+                            ? { ...row, status: 'CANCELLED' }
+                            : row,
+                        ),
+                      )
+                    })
+                    .catch((error) => setProfileSaveError(String(error)))
+                }}
+              >
+                Скасувати замовлення
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => setSelectedOrder(null)}
+            >
+              Закрити
+            </button>
+          </>
+        ) : null}
+      </dialog>
       <section className="profile-layout">
         <div className="order-history">
           {orders.map((order) => (
@@ -1591,23 +2332,45 @@ function ProfilePage() {
                 <div>
                   <h3>Замовлення #{order.publicCode}</h3>
                   <p>
-                    {order.restaurantName} · {new Date(order.createdAt).toLocaleString('uk-UA')}
+                    {order.restaurantName} ·{' '}
+                    {new Date(order.createdAt).toLocaleString('uk-UA')}
                   </p>
                 </div>
                 <div>
-                  <strong>{order.total} грн</strong>
+                  <strong>{formatMoney(order.total)} грн</strong>
                   <div className="tag">{orderStatusLabel[order.status]}</div>
                 </div>
               </div>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => {
+                  void getOrderDetails(order.id)
+                    .then(setSelectedOrder)
+                    .catch((error) =>
+                      setProfileSaveError(
+                        error instanceof Error
+                          ? error.message
+                          : 'Не вдалося завантажити деталі',
+                      ),
+                    )
+                }}
+              >
+                Деталі замовлення
+              </button>
             </article>
           ))}
 
-          {orders.length === 0 ? <EmptyBox text="Історія замовлень поки порожня." /> : null}
+          {orders.length === 0 ? (
+            <EmptyBox text="Історія замовлень поки порожня." />
+          ) : null}
         </div>
 
         <aside className="panel profile-card">
           <div className="profile-row">
-            <div className="avatar user-large">{profileName.slice(0, 1).toUpperCase()}</div>
+            <div className="avatar user-large">
+              {profileName.slice(0, 1).toUpperCase()}
+            </div>
             <span className="tag">Customer</span>
           </div>
           <div>
@@ -1620,7 +2383,11 @@ function ProfilePage() {
               <input
                 className="field"
                 value={profileNameInput}
-                onChange={(event) => setProfileNameInput(event.target.value)}
+                disabled={savingProfile}
+                onChange={(event) => {
+                  nameDirty.current = true
+                  setProfileNameInput(event.target.value)
+                }}
                 placeholder="Введіть ваше ім?я"
               />
             </label>
@@ -1632,7 +2399,9 @@ function ProfilePage() {
             >
               {savingProfile ? 'Зберігаємо...' : 'Зберегти ім?я'}
             </button>
-            {profileSaveMessage ? <InlineSuccess text={profileSaveMessage} /> : null}
+            {profileSaveMessage ? (
+              <InlineSuccess text={profileSaveMessage} />
+            ) : null}
             {profileSaveError ? <InlineError text={profileSaveError} /> : null}
           </div>
           <div className="summary-row">
@@ -1668,9 +2437,17 @@ function NotificationsPage() {
       ])
       setNotifications(listResponse.data)
       setUnreadCount(countResponse.count)
-      setSource(listResponse.source === 'api' && countResponse.source === 'api' ? 'api' : 'fallback')
+      setSource(
+        listResponse.source === 'api' && countResponse.source === 'api'
+          ? 'api'
+          : 'fallback',
+      )
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Не вдалося завантажити повідомлення.')
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : 'Не вдалося завантажити повідомлення.',
+      )
     } finally {
       setLoading(false)
     }
@@ -1685,7 +2462,11 @@ function NotificationsPage() {
       await markNotificationAsRead(id)
       await load()
     } catch (markError) {
-      setError(markError instanceof Error ? markError.message : 'Не вдалося позначити як прочитане.')
+      setError(
+        markError instanceof Error
+          ? markError.message
+          : 'Не вдалося позначити як прочитане.',
+      )
     }
   }
 
@@ -1694,7 +2475,11 @@ function NotificationsPage() {
       await markAllNotificationsAsRead()
       await load()
     } catch (markError) {
-      setError(markError instanceof Error ? markError.message : 'Не вдалося позначити всі як прочитані.')
+      setError(
+        markError instanceof Error
+          ? markError.message
+          : 'Не вдалося позначити всі як прочитані.',
+      )
     }
   }
 
@@ -1715,7 +2500,11 @@ function NotificationsPage() {
         <section className="panel">
           <div className="order-row">
             <strong>Непрочитані: {unreadCount}</strong>
-            <button type="button" className="secondary-button" onClick={() => void markAll()}>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => void markAll()}
+            >
               Позначити всі прочитаними
             </button>
           </div>
@@ -1729,9 +2518,15 @@ function NotificationsPage() {
                     <p>{item.body}</p>
                   </div>
                   <div className="actions-row">
-                    <span className="tag">{item.readAt ? 'Прочитано' : 'Нове'}</span>
+                    <span className="tag">
+                      {item.readAt ? 'Прочитано' : 'Нове'}
+                    </span>
                     {!item.readAt ? (
-                      <button type="button" className="secondary-button" onClick={() => void markOne(item.id)}>
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => void markOne(item.id)}
+                      >
                         Прочитати
                       </button>
                     ) : null}
@@ -1739,7 +2534,9 @@ function NotificationsPage() {
                 </div>
               </article>
             ))}
-            {notifications.length === 0 ? <EmptyBox text="Повідомлень поки немає." /> : null}
+            {notifications.length === 0 ? (
+              <EmptyBox text="Повідомлень поки немає." />
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -1753,7 +2550,9 @@ function ReviewsPage() {
   const [source, setSource] = useState<'api' | 'fallback' | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [selectedOrderId, setSelectedOrderId] = useState('')
+  const [selectedOrderId, setSelectedOrderId] = useState(
+    () => new URLSearchParams(window.location.search).get('orderId') ?? '',
+  )
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
   const [target, setTarget] = useState<'RESTAURANT' | 'COURIER'>('RESTAURANT')
@@ -1762,18 +2561,34 @@ function ReviewsPage() {
     setLoading(true)
     setError(null)
     try {
-      const [myReviews, myOrders] = await Promise.all([getMyReviews(), getOrdersMe()])
+      const [myReviews, myOrders] = await Promise.all([
+        getMyReviews(),
+        getOrdersMe(),
+      ])
       setReviews(myReviews.data)
       setOrders(myOrders.data)
-      setSource(myReviews.source === 'api' && myOrders.source === 'api' ? 'api' : 'fallback')
-      const deliveredOrders = myOrders.data.filter((order) => order.status === 'DELIVERED')
+      setSource(
+        myReviews.source === 'api' && myOrders.source === 'api'
+          ? 'api'
+          : 'fallback',
+      )
+      const deliveredOrders = myOrders.data.filter(
+        (order) => order.status === 'DELIVERED',
+      )
       if (!selectedOrderId && deliveredOrders.length > 0) {
         setSelectedOrderId(deliveredOrders[0].id)
-      } else if (selectedOrderId && !deliveredOrders.some((order) => order.id === selectedOrderId)) {
+      } else if (
+        selectedOrderId &&
+        !deliveredOrders.some((order) => order.id === selectedOrderId)
+      ) {
         setSelectedOrderId(deliveredOrders[0]?.id ?? '')
       }
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Не вдалося завантажити відгуки.')
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : 'Не вдалося завантажити відгуки.',
+      )
     } finally {
       setLoading(false)
     }
@@ -1799,7 +2614,11 @@ function ReviewsPage() {
 
     setError(null)
     try {
-      const payload = { orderId: selectedOrderId, rating, comment: comment.trim() || undefined }
+      const payload = {
+        orderId: selectedOrderId,
+        rating,
+        comment: comment.trim() || undefined,
+      }
       if (target === 'RESTAURANT') {
         await createRestaurantReview(payload)
       } else {
@@ -1809,9 +2628,15 @@ function ReviewsPage() {
       await load()
     } catch (submitError) {
       if (submitError instanceof ApiError && submitError.status === 409) {
-        setError('Відгук уже існує для цього замовлення. Оберіть інше замовлення або тип відгуку.')
+        setError(
+          'Відгук уже існує для цього замовлення. Оберіть інше замовлення або тип відгуку.',
+        )
       } else {
-        setError(submitError instanceof Error ? submitError.message : 'Не вдалося створити відгук.')
+        setError(
+          submitError instanceof Error
+            ? submitError.message
+            : 'Не вдалося створити відгук.',
+        )
       }
     }
   }
@@ -1829,16 +2654,23 @@ function ReviewsPage() {
       {loading ? <LoadingBox text="Завантажуємо відгуки..." /> : null}
       {error ? <ErrorBox text={error} /> : null}
 
-      {!loading && !error ? (
+      {!loading ? (
         <section className="dashboard-grid">
-          <form className="panel form-grid" onSubmit={(event) => void submitReview(event)}>
+          <form
+            className="panel form-grid"
+            onSubmit={(event) => void submitReview(event)}
+          >
             <h3>Залишити відгук</h3>
             {deliveredOrders.length === 0 ? (
               <InlineError text="Доступних доставлених замовлень для відгуку поки немає." />
             ) : null}
             <label className="form-group">
               <span>Замовлення</span>
-              <select className="field" value={selectedOrderId} onChange={(event) => setSelectedOrderId(event.target.value)}>
+              <select
+                className="field"
+                value={selectedOrderId}
+                onChange={(event) => setSelectedOrderId(event.target.value)}
+              >
                 {deliveredOrders.map((order) => (
                   <option key={order.id} value={order.id}>
                     #{order.publicCode} - {order.restaurantName}
@@ -1848,21 +2680,45 @@ function ReviewsPage() {
             </label>
             <label className="form-group">
               <span>Кому</span>
-              <select className="field" value={target} onChange={(event) => setTarget(event.target.value as 'RESTAURANT' | 'COURIER')}>
+              <select
+                className="field"
+                value={target}
+                onChange={(event) =>
+                  setTarget(event.target.value as 'RESTAURANT' | 'COURIER')
+                }
+              >
                 <option value="RESTAURANT">Ресторан</option>
                 <option value="COURIER">Кур'єр</option>
               </select>
             </label>
             <label className="form-group">
               <span>Оцінка (1-5)</span>
-              <input className="field" type="number" min={1} max={5} value={rating} onChange={(event) => setRating(Number(event.target.value) || 5)} />
+              <input
+                className="field"
+                type="number"
+                min={1}
+                max={5}
+                value={rating}
+                onChange={(event) => setRating(Number(event.target.value) || 5)}
+              />
             </label>
             <label className="form-group">
               <span>Коментар</span>
-              <input className="field" value={comment} onChange={(event) => setComment(event.target.value)} />
+              <input
+                className="field"
+                maxLength={1000}
+                value={comment}
+                onChange={(event) => setComment(event.target.value)}
+              />
             </label>
-            <button className="primary-button" type="submit" disabled={!selectedOrderId || selectedOrderAlreadyReviewed}>
-              {selectedOrderAlreadyReviewed ? 'Відгук вже створено' : 'Надіслати відгук'}
+            <button
+              className="primary-button"
+              type="submit"
+              disabled={!selectedOrderId || selectedOrderAlreadyReviewed}
+            >
+              {selectedOrderAlreadyReviewed
+                ? 'Відгук вже створено'
+                : 'Надіслати відгук'}
             </button>
           </form>
 
@@ -1873,14 +2729,19 @@ function ReviewsPage() {
                 <article key={review.id} className="order-card">
                   <div className="order-row">
                     <div>
-                      <strong>{review.target === 'RESTAURANT' ? 'Ресторан' : "Кур'єр"} · {review.rating}/5</strong>
+                      <strong>
+                        {review.target === 'RESTAURANT' ? 'Ресторан' : "Кур'єр"}{' '}
+                        · {review.rating}/5
+                      </strong>
                       <p>{review.comment ?? 'Без коментаря'}</p>
                     </div>
                     <span className="tag">#{review.orderId.slice(0, 8)}</span>
                   </div>
                 </article>
               ))}
-              {reviews.length === 0 ? <EmptyBox text="Відгуків поки немає." /> : null}
+              {reviews.length === 0 ? (
+                <EmptyBox text="Відгуків поки немає." />
+              ) : null}
             </div>
           </div>
         </section>
@@ -1892,7 +2753,8 @@ function ReviewsPage() {
 function MessagesPage() {
   const [orders, setOrders] = useState<Order[]>([])
   const [conversations, setConversations] = useState<Conversation[]>([])
-  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null)
+  const [selectedConversation, setSelectedConversation] =
+    useState<Conversation | null>(null)
   const [messages, setMessages] = useState<ConversationMessage[]>([])
   const [draft, setDraft] = useState('')
   const [source, setSource] = useState<'api' | 'fallback' | null>(null)
@@ -1909,9 +2771,18 @@ function MessagesPage() {
       ])
       setOrders(ordersResponse.data)
       setConversations(conversationsResponse.data)
-      setSource(ordersResponse.source === 'api' && conversationsResponse.source === 'api' ? 'api' : 'fallback')
+      setSource(
+        ordersResponse.source === 'api' &&
+          conversationsResponse.source === 'api'
+          ? 'api'
+          : 'fallback',
+      )
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Не вдалося завантажити чати.')
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : 'Не вдалося завантажити чати.',
+      )
     } finally {
       setLoading(false)
     }
@@ -1930,7 +2801,11 @@ function MessagesPage() {
       setMessages(thread)
       await markConversationAsRead(conversation.id)
     } catch (openError) {
-      setError(openError instanceof Error ? openError.message : 'Не вдалося відкрити чат.')
+      setError(
+        openError instanceof Error
+          ? openError.message
+          : 'Не вдалося відкрити чат.',
+      )
     }
   }
 
@@ -1943,7 +2818,11 @@ function MessagesPage() {
       const thread = await getConversationMessages(selectedConversation.id)
       setMessages(thread)
     } catch (sendError) {
-      setError(sendError instanceof Error ? sendError.message : 'Не вдалося надіслати повідомлення.')
+      setError(
+        sendError instanceof Error
+          ? sendError.message
+          : 'Не вдалося надіслати повідомлення.',
+      )
     }
   }
 
@@ -1975,13 +2854,19 @@ function MessagesPage() {
                       <strong>#{order.publicCode}</strong>
                       <p>{order.restaurantName}</p>
                     </div>
-                    <button type="button" className="secondary-button" onClick={() => void openByOrder(order.id)}>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => void openByOrder(order.id)}
+                    >
                       Відкрити чат
                     </button>
                   </div>
                 </article>
               ))}
-              {orders.length === 0 ? <EmptyBox text="Замовлень для чату немає." /> : null}
+              {orders.length === 0 ? (
+                <EmptyBox text="Замовлень для чату немає." />
+              ) : null}
             </div>
           </div>
 
@@ -1992,12 +2877,18 @@ function MessagesPage() {
                 <article key={message.id} className="order-card">
                   <div className="order-row">
                     <span>{message.body}</span>
-                    <span className="tag">{new Date(message.createdAt).toLocaleTimeString('uk-UA')}</span>
+                    <span className="tag">
+                      {new Date(message.createdAt).toLocaleTimeString('uk-UA')}
+                    </span>
                   </div>
                 </article>
               ))}
-              {selectedConversation && messages.length === 0 ? <EmptyBox text="Повідомлень поки немає." /> : null}
-              {!selectedConversation ? <EmptyBox text="Оберіть замовлення, щоб відкрити чат." /> : null}
+              {selectedConversation && messages.length === 0 ? (
+                <EmptyBox text="Повідомлень поки немає." />
+              ) : null}
+              {!selectedConversation ? (
+                <EmptyBox text="Оберіть замовлення, щоб відкрити чат." />
+              ) : null}
             </div>
             {selectedConversation ? (
               <div className="actions-row" style={{ marginTop: '12px' }}>
@@ -2007,7 +2898,11 @@ function MessagesPage() {
                   onChange={(event) => setDraft(event.target.value)}
                   placeholder="Введіть повідомлення"
                 />
-                <button type="button" className="primary-button compact" onClick={() => void send()}>
+                <button
+                  type="button"
+                  className="primary-button compact"
+                  onClick={() => void send()}
+                >
                   Надіслати
                 </button>
               </div>
@@ -2021,7 +2916,9 @@ function MessagesPage() {
 
 function PaymentsPage() {
   const [orders, setOrders] = useState<Order[]>([])
-  const [paymentsByOrder, setPaymentsByOrder] = useState<Record<string, PaymentInfo | null>>({})
+  const [paymentsByOrder, setPaymentsByOrder] = useState<
+    Record<string, PaymentInfo | null>
+  >({})
   const [source, setSource] = useState<'api' | 'fallback' | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -2057,7 +2954,11 @@ function PaymentsPage() {
         setNotice('Частину платежів тимчасово не вдалося завантажити.')
       }
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Не вдалося завантажити платежі.')
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : 'Не вдалося завантажити платежі.',
+      )
     } finally {
       setLoading(false)
     }
@@ -2070,10 +2971,24 @@ function PaymentsPage() {
   const initPayment = async (orderId: string) => {
     setError(null)
     try {
-      await createPayment(orderId)
+      await createPayment(
+        orderId,
+        checkoutKey(
+          JSON.stringify({
+            paymentRetry: true,
+            orderId,
+            attempts:
+              paymentsByOrder[orderId]?.attempts?.map((a) => a.id) ?? [],
+          }),
+        ),
+      )
       await load()
     } catch (paymentError) {
-      setError(paymentError instanceof Error ? paymentError.message : 'Не вдалося створити платіж.')
+      setError(
+        paymentError instanceof Error
+          ? paymentError.message
+          : 'Не вдалося створити платіж.',
+      )
     }
   }
 
@@ -2091,28 +3006,60 @@ function PaymentsPage() {
       {error ? <ErrorBox text={error} /> : null}
       {notice ? <EmptyBox text={notice} /> : null}
 
-      {!loading && !error ? (
+      {!loading ? (
         <section className="panel">
           <div className="order-history">
             {orders.map((order) => {
               const payment = paymentsByOrder[order.id] ?? null
               return (
                 <article key={order.id} className="order-card">
+                  {payment?.attempts?.map((attempt) => (
+                    <p key={attempt.id}>
+                      Спроба {attempt.id.slice(0, 8)}: {attempt.status} ·{' '}
+                      {formatMoney(attempt.amount)} {attempt.currency}
+                      {attempt.reconciliationRequired
+                        ? ' · Потрібна звірка з провайдером; нову оплату не створено'
+                        : null}
+                      {attempt.refundPending
+                        ? ' · Повернення очікує підтвердження'
+                        : null}
+                    </p>
+                  ))}
                   <div className="order-row">
                     <div>
                       <strong>#{order.publicCode}</strong>
-                      <p>{order.total} грн · {order.restaurantName}</p>
+                      <p>
+                        {formatMoney(order.total)} грн · {order.restaurantName}
+                      </p>
                     </div>
                     <div className="actions-row">
                       {order.paymentMethod === 'CASH_ON_DELIVERY' ? (
-                        <span className="tag">Оплата готівкою при доставці</span>
+                        <span className="tag">
+                          Оплата готівкою при доставці
+                        </span>
                       ) : payment ? (
                         <>
                           <span className="tag">{payment.status}</span>
                           <span className="tag">{payment.provider}</span>
+                          {['FAILED', 'CANCELLED'].includes(payment.status) &&
+                          order.status === 'CREATED' ? (
+                            <button
+                              type="button"
+                              className="secondary-button"
+                              onClick={() => {
+                                void initPayment(order.id)
+                              }}
+                            >
+                              Повторити оплату
+                            </button>
+                          ) : null}
                         </>
                       ) : (
-                        <button type="button" className="secondary-button" onClick={() => void initPayment(order.id)}>
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          onClick={() => void initPayment(order.id)}
+                        >
                           Створити платіж
                         </button>
                       )}
@@ -2121,7 +3068,9 @@ function PaymentsPage() {
                 </article>
               )
             })}
-            {orders.length === 0 ? <EmptyBox text="Замовлень поки немає." /> : null}
+            {orders.length === 0 ? (
+              <EmptyBox text="Замовлень поки немає." />
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -2130,54 +3079,98 @@ function PaymentsPage() {
 }
 
 function ManagerDashboardPage() {
+  const [managedRestaurants, setManagedRestaurants] = useState<
+    Array<{ id: string; name: string }>
+  >([])
+  const [selectedRestaurant, setSelectedRestaurant] = useState('')
   const [orders, setOrders] = useState<Order[]>([])
-  const [availableCouriers, setAvailableCouriers] = useState<Array<{ id: string; displayName: string | null }>>([])
-  const [courierProfileIdByOrderId, setCourierProfileIdByOrderId] = useState<Record<string, string>>({})
+  const [availableCouriers, setAvailableCouriers] = useState<
+    Array<{ id: string; displayName: string | null }>
+  >([])
+  const [courierProfileIdByOrderId, setCourierProfileIdByOrderId] = useState<
+    Record<string, string>
+  >({})
   const [source, setSource] = useState<'api' | 'fallback' | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const loadOrders = async (silent = false) => {
-    if (!silent) {
-      setLoading(true)
-    }
-    setError(null)
-    try {
-      const response = await getOrdersRestaurant()
-      setOrders(response.data)
-      setSource(response.source)
-      try {
-        const couriers = await getAvailableCouriers()
-        setAvailableCouriers(couriers.map((item) => ({ id: item.id, displayName: item.displayName })))
-      } catch {
-        setAvailableCouriers([])
-      }
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Не вдалося завантажити замовлення ресторану.')
-    } finally {
+  const loadOrders = useCallback(
+    async (silent = false, signal?: AbortSignal) => {
       if (!silent) {
-        setLoading(false)
+        setLoading(true)
       }
-    }
-  }
+      setError(null)
+      try {
+        const [response, managed] = await Promise.all([
+          getOrdersRestaurant(selectedRestaurant || undefined),
+          getManagedRestaurants(),
+        ])
+        if (signal?.aborted) return
+        setManagedRestaurants(managed)
+        setOrders(response.data)
+        setSource(response.source)
+        try {
+          const couriers = await getAvailableCouriers()
+          if (signal?.aborted) return
+          setAvailableCouriers(
+            couriers.map((item) => ({
+              id: item.id,
+              displayName: item.displayName,
+            })),
+          )
+        } catch {
+          if (signal?.aborted) return
+          setAvailableCouriers([])
+        }
+      } catch (loadError) {
+        if (signal?.aborted) return
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : 'Не вдалося завантажити замовлення ресторану.',
+        )
+      } finally {
+        if (!signal?.aborted && !silent) {
+          setLoading(false)
+        }
+      }
+    },
+    [selectedRestaurant],
+  )
 
   useEffect(() => {
-    void loadOrders()
+    const controller = new AbortController()
+    void loadOrders(false, controller.signal)
     const intervalId = window.setInterval(() => {
       const activeTag = document.activeElement?.tagName?.toUpperCase() ?? ''
-      if (activeTag === 'INPUT' || activeTag === 'SELECT' || activeTag === 'TEXTAREA' || activeTag === 'BUTTON') {
+      if (
+        activeTag === 'INPUT' ||
+        activeTag === 'SELECT' ||
+        activeTag === 'TEXTAREA' ||
+        activeTag === 'BUTTON'
+      ) {
         return
       }
-      void loadOrders(true)
+      void loadOrders(true, controller.signal)
     }, 10000)
 
     return () => {
+      controller.abort()
       window.clearInterval(intervalId)
     }
-  }, [])
+  }, [loadOrders])
 
-  const activeOrders = orders.filter((order) => !['DELIVERED', 'CANCELLED'].includes(order.status))
-  const historyOrders = orders.filter((order) => ['DELIVERED', 'CANCELLED', 'REJECTED_BY_RESTAURANT', 'PROBLEM'].includes(order.status))
+  const activeOrders = orders.filter(
+    (order) =>
+      !['DELIVERED', 'CANCELLED', 'REJECTED_BY_RESTAURANT'].includes(
+        order.status,
+      ),
+  )
+  const historyOrders = orders.filter((order) =>
+    ['DELIVERED', 'CANCELLED', 'REJECTED_BY_RESTAURANT', 'PROBLEM'].includes(
+      order.status,
+    ),
+  )
   const revenue = orders.reduce((sum, order) => sum + order.total, 0)
   const avgCheck = orders.length ? Math.round(revenue / orders.length) : 0
   const peakHour = (() => {
@@ -2206,10 +3199,18 @@ function ManagerDashboardPage() {
       .map(([name]) => name)
 
     if (top.length > 0) return top.join(', ')
-    return activeOrders[0]?.restaurantName ?? orders[0]?.restaurantName ?? 'Немає даних'
+    return (
+      activeOrders[0]?.restaurantName ??
+      orders[0]?.restaurantName ??
+      'Немає даних'
+    )
   })()
   const productivityLabel =
-    activeOrders.length <= 2 ? 'В межах KPI' : activeOrders.length <= 5 ? 'Високе навантаження' : 'Пікове навантаження'
+    activeOrders.length <= 2
+      ? 'В межах KPI'
+      : activeOrders.length <= 5
+        ? 'Високе навантаження'
+        : 'Пікове навантаження'
 
   const nextStatus = (status: OrderStatus): OrderStatus => {
     if (status === 'CREATED') return 'ACCEPTED_BY_RESTAURANT'
@@ -2226,7 +3227,11 @@ function ManagerDashboardPage() {
       await updateOrderStatus(order.id, { status })
       await loadOrders()
     } catch (updateError) {
-      setError(updateError instanceof Error ? updateError.message : 'Не вдалося змінити статус.')
+      setError(
+        updateError instanceof Error
+          ? updateError.message
+          : 'Не вдалося змінити статус.',
+      )
     }
   }
 
@@ -2241,7 +3246,11 @@ function ManagerDashboardPage() {
       await assignCourier(orderId, courierProfileId)
       await loadOrders()
     } catch (assignError) {
-      setError(assignError instanceof Error ? assignError.message : "Не вдалося призначити кур'єра.")
+      setError(
+        assignError instanceof Error
+          ? assignError.message
+          : "Не вдалося призначити кур'єра.",
+      )
     }
   }
 
@@ -2255,10 +3264,27 @@ function ManagerDashboardPage() {
         {source ? <SourceBadge source={source} /> : null}
       </div>
 
-      {loading ? <LoadingBox text="Завантажуємо замовлення ресторану..." /> : null}
+      <label>
+        Ресторан
+        <select
+          className="field"
+          value={selectedRestaurant}
+          onChange={(event) => setSelectedRestaurant(event.target.value)}
+        >
+          <option value="">Усі ресторани</option>
+          {managedRestaurants.map((restaurant) => (
+            <option key={restaurant.id} value={restaurant.id}>
+              {restaurant.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {loading ? (
+        <LoadingBox text="Завантажуємо замовлення ресторану..." />
+      ) : null}
       {error ? <ErrorBox text={error} /> : null}
 
-      {!loading && !error ? (
+      {!loading ? (
         <>
           <section className="stats-grid stats-grid-three">
             <StatCard title="Всього замовлень" value={String(orders.length)} />
@@ -2276,11 +3302,28 @@ function ManagerDashboardPage() {
                       <div>
                         <strong>#{order.publicCode}</strong>
                         <p>
-                          {order.customerName} · {order.total} грн
+                          {order.customerName} · {formatMoney(order.total)} грн
                         </p>
                       </div>
                       <div className="actions-row">
-                        <span className="tag">{orderStatusLabel[order.status]}</span>
+                        <span className="tag">
+                          {orderStatusLabel[order.status]}
+                        </span>
+                        {order.status === 'CREATED' ? (
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={() => {
+                              void updateOrderStatus(order.id, {
+                                status: 'REJECTED_BY_RESTAURANT',
+                              })
+                                .then(() => loadOrders())
+                                .catch((error) => setError(String(error)))
+                            }}
+                          >
+                            Відхилити
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           className="secondary-button"
@@ -2292,7 +3335,13 @@ function ManagerDashboardPage() {
                       </div>
                     </div>
                     {order.status === 'READY_FOR_PICKUP' ? (
-                      <div className="actions-row" style={{ marginTop: '10px', justifyContent: 'flex-start' }}>
+                      <div
+                        className="actions-row"
+                        style={{
+                          marginTop: '10px',
+                          justifyContent: 'flex-start',
+                        }}
+                      >
                         <select
                           className="field"
                           style={{ maxWidth: '330px' }}
@@ -2307,18 +3356,26 @@ function ManagerDashboardPage() {
                           <option value="">Оберіть кур'єра</option>
                           {availableCouriers.map((courier) => (
                             <option key={courier.id} value={courier.id}>
-                              {courier.displayName ? `${courier.displayName} (${courier.id.slice(0, 8)})` : courier.id}
+                              {courier.displayName
+                                ? `${courier.displayName} (${courier.id.slice(0, 8)})`
+                                : courier.id}
                             </option>
                           ))}
                         </select>
-                        <button type="button" className="secondary-button" onClick={() => void assignToCourier(order.id)}>
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          onClick={() => void assignToCourier(order.id)}
+                        >
                           Призначити кур'єра
                         </button>
                       </div>
                     ) : null}
                   </article>
                 ))}
-                {activeOrders.length === 0 ? <EmptyBox text="Немає активних замовлень." /> : null}
+                {activeOrders.length === 0 ? (
+                  <EmptyBox text="Немає активних замовлень." />
+                ) : null}
               </div>
             </div>
 
@@ -2331,14 +3388,18 @@ function ManagerDashboardPage() {
                       <div>
                         <strong>#{order.publicCode}</strong>
                         <p>
-                          {order.customerName} · {order.total} грн
+                          {order.customerName} · {formatMoney(order.total)} грн
                         </p>
                       </div>
-                      <span className="tag">{orderStatusLabel[order.status]}</span>
+                      <span className="tag">
+                        {orderStatusLabel[order.status]}
+                      </span>
                     </div>
                   </article>
                 ))}
-                {historyOrders.length === 0 ? <EmptyBox text="Історія поки порожня." /> : null}
+                {historyOrders.length === 0 ? (
+                  <EmptyBox text="Історія поки порожня." />
+                ) : null}
               </div>
             </div>
 
@@ -2368,15 +3429,21 @@ function CourierDashboardPage() {
   const { user } = useApp()
   const isAdminViewer = user?.role === 'ADMIN'
   const [orders, setOrders] = useState<Order[]>([])
-  const [deliveredHistory, setDeliveredHistory] = useState<Order[]>([])
-  const [adminCouriersView, setAdminCouriersView] = useState<AdminCourierSummary[]>([])
-  const [courierReviewsByOrderId, setCourierReviewsByOrderId] = useState<Record<string, AppReview[]>>({})
+  const [availableDeliveries, setAvailableDeliveries] = useState<Order[]>([])
+  const [adminCouriersView, setAdminCouriersView] = useState<
+    AdminCourierSummary[]
+  >([])
+  const [courierReviewsByOrderId, setCourierReviewsByOrderId] = useState<
+    Record<string, AppReview[]>
+  >({})
   const [courierReviews, setCourierReviews] = useState<AppReview[]>([])
   const [courierProfileId, setCourierProfileId] = useState<string>('')
   const [source, setSource] = useState<'api' | 'fallback' | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [locationUpdatingOrderId, setLocationUpdatingOrderId] = useState<string | null>(null)
+  const [locationUpdatingOrderId, setLocationUpdatingOrderId] = useState<
+    string | null
+  >(null)
 
   const loadOrders = async (silent = false) => {
     if (!silent) {
@@ -2388,7 +3455,7 @@ function CourierDashboardPage() {
         const couriersResponse = await getAdminCouriers()
         setAdminCouriersView(couriersResponse.data)
         setOrders([])
-        setDeliveredHistory([])
+        setAvailableDeliveries([])
         setCourierProfileId('')
         setCourierReviews([])
         setCourierReviewsByOrderId({})
@@ -2398,6 +3465,7 @@ function CourierDashboardPage() {
 
       const response = await getOrdersCourier()
       setOrders(response.data)
+      setAvailableDeliveries(await getAvailableDeliveries())
       setSource(response.source)
 
       try {
@@ -2405,7 +3473,9 @@ function CourierDashboardPage() {
         setCourierProfileId(profile.id)
         if (profile.id) {
           const reviewsResponse = await getCourierReviews(profile.id)
-          const filteredReviews = reviewsResponse.data.filter((item) => item.target === 'COURIER')
+          const filteredReviews = reviewsResponse.data.filter(
+            (item) => item.target === 'COURIER',
+          )
           setCourierReviews(filteredReviews)
           const reviewMap = reviewsResponse.data
             .filter((item) => item.target === 'COURIER')
@@ -2427,7 +3497,11 @@ function CourierDashboardPage() {
         setCourierReviewsByOrderId({})
       }
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Не вдалося завантажити замовлення кур'єра.")
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : "Не вдалося завантажити замовлення кур'єра.",
+      )
     } finally {
       if (!silent) {
         setLoading(false)
@@ -2439,7 +3513,12 @@ function CourierDashboardPage() {
     void loadOrders()
     const intervalId = window.setInterval(() => {
       const activeTag = document.activeElement?.tagName?.toUpperCase() ?? ''
-      if (activeTag === 'INPUT' || activeTag === 'SELECT' || activeTag === 'TEXTAREA' || activeTag === 'BUTTON') {
+      if (
+        activeTag === 'INPUT' ||
+        activeTag === 'SELECT' ||
+        activeTag === 'TEXTAREA' ||
+        activeTag === 'BUTTON'
+      ) {
         return
       }
       void loadOrders(true)
@@ -2451,33 +3530,35 @@ function CourierDashboardPage() {
   }, [isAdminViewer])
 
   const mine = orders.filter((order) =>
-    ['ASSIGNED_TO_COURIER', 'PICKED_UP', 'DELIVERING'].includes(order.status),
+    ['ASSIGNED_TO_COURIER', 'PICKED_UP', 'DELIVERING', 'PROBLEM'].includes(
+      order.status,
+    ),
   )
-  const history = deliveredHistory
+  const history = orders.filter((order) => order.status === 'DELIVERED')
 
   const startDeliveryFlow = async (orderId: string) => {
     try {
       await updateOrderStatus(orderId, { status: 'DELIVERING' })
       await loadOrders()
     } catch (flowError) {
-      setError(flowError instanceof Error ? flowError.message : 'Не вдалося розпочати доставку.')
+      setError(
+        flowError instanceof Error
+          ? flowError.message
+          : 'Не вдалося розпочати доставку.',
+      )
     }
   }
 
   const markDelivered = async (orderId: string) => {
     try {
-      const currentOrder = orders.find((item) => item.id === orderId)
       await updateOrderStatus(orderId, { status: 'DELIVERED' })
-      if (currentOrder) {
-        const deliveredOrder: Order = { ...currentOrder, status: 'DELIVERED' }
-        setDeliveredHistory((prev) => {
-          const withoutCurrent = prev.filter((item) => item.id !== deliveredOrder.id)
-          return [deliveredOrder, ...withoutCurrent]
-        })
-      }
       await loadOrders()
     } catch (deliverError) {
-      setError(deliverError instanceof Error ? deliverError.message : 'Не вдалося оновити статус.')
+      setError(
+        deliverError instanceof Error
+          ? deliverError.message
+          : 'Не вдалося оновити статус.',
+      )
     }
   }
 
@@ -2490,16 +3571,20 @@ function CourierDashboardPage() {
     setLocationUpdatingOrderId(orderId)
     setError(null)
 
-    const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
-        enableHighAccuracy: true,
-        timeout: 8000,
-      })
-    }).catch(() => null)
+    const position = await new Promise<GeolocationPosition>(
+      (resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 8000,
+        })
+      },
+    ).catch(() => null)
 
     if (!position) {
       setLocationUpdatingOrderId(null)
-      setError('Не вдалося отримати геолокацію. Дозвольте доступ до локації у браузері.')
+      setError(
+        'Не вдалося отримати геолокацію. Дозвольте доступ до локації у браузері.',
+      )
       return
     }
 
@@ -2509,7 +3594,11 @@ function CourierDashboardPage() {
         longitude: position.coords.longitude,
       })
     } catch (locationError) {
-      setError(locationError instanceof Error ? locationError.message : 'Не вдалося оновити локацію.')
+      setError(
+        locationError instanceof Error
+          ? locationError.message
+          : 'Не вдалося оновити локацію.',
+      )
     } finally {
       setLocationUpdatingOrderId(null)
     }
@@ -2534,7 +3623,8 @@ function CourierDashboardPage() {
             <div className="panel">
               <h3>Кур'єри (перегляд для адміна)</h3>
               <p style={{ marginBottom: '10px' }}>
-                У цьому режимі адмін бачить статуси кур'єрів, але не виконує дії від імені кур'єра.
+                У цьому режимі адмін бачить статуси кур'єрів, але не виконує дії
+                від імені кур'єра.
               </p>
               <div className="order-history">
                 {adminCouriersView.map((courier) => (
@@ -2542,26 +3632,59 @@ function CourierDashboardPage() {
                     <div className="order-row">
                       <div>
                         <strong>{courier.displayName ?? courier.id}</strong>
-                        <p>Доставок виконано: {courier.completedDeliveriesCount}</p>
+                        <p>
+                          Доставок виконано: {courier.completedDeliveriesCount}
+                        </p>
                       </div>
                       <div className="actions-row">
-                        <span className="tag">{courier.verificationStatus}</span>
+                        <span className="tag">
+                          {courier.verificationStatus}
+                        </span>
                         <span className="tag">{courier.profileStatus}</span>
-                        <span className="tag">{courier.availabilityStatus}</span>
+                        <span className="tag">
+                          {courier.availabilityStatus}
+                        </span>
                       </div>
                     </div>
                   </article>
                 ))}
-                {adminCouriersView.length === 0 ? <EmptyBox text="Кур'єрів не знайдено." /> : null}
+                {adminCouriersView.length === 0 ? (
+                  <EmptyBox text="Кур'єрів не знайдено." />
+                ) : null}
               </div>
             </div>
           </section>
         ) : (
           <section className="dashboard-grid">
             <div className="panel">
+              <h3>Доступні доставки</h3>
+              {availableDeliveries.map((order) => (
+                <article className="order-card" key={order.id}>
+                  <strong>#{order.publicCode}</strong>
+                  <p>
+                    {order.restaurantName} ·{' '}
+                    {order.contactsRedacted
+                      ? 'Контакти й адреса доступні після призначення'
+                      : order.address}
+                  </p>
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    onClick={() => {
+                      void claimDelivery(order.id)
+                        .then(() => loadOrders())
+                        .catch((error) => setError(String(error)))
+                    }}
+                  >
+                    Прийняти доставку
+                  </button>
+                </article>
+              ))}
               <h3>Мої активні доставки</h3>
               {courierProfileId ? (
-                <p style={{ marginBottom: '10px' }}>ID профілю кур'єра: {courierProfileId}</p>
+                <p style={{ marginBottom: '10px' }}>
+                  ID профілю кур'єра: {courierProfileId}
+                </p>
               ) : null}
               <div className="order-history">
                 {mine.map((order) => (
@@ -2570,17 +3693,40 @@ function CourierDashboardPage() {
                       <div>
                         <strong>#{order.publicCode}</strong>
                         <p>
-                          {order.restaurantName} {'>'} {order.address}
+                          {order.restaurantName} {'>'}{' '}
+                          {order.contactsRedacted
+                            ? 'Контакти й адреса приховані після завершення доставки'
+                            : order.address}
                         </p>
                       </div>
                       <div className="actions-row">
-                        <span className="tag">{orderStatusLabel[order.status]}</span>
+                        <span className="tag">
+                          {orderStatusLabel[order.status]}
+                        </span>
                         {order.status === 'ASSIGNED_TO_COURIER' ? (
-                          <button type="button" className="primary-button compact" onClick={() => void startDeliveryFlow(order.id)}>
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={() => {
+                              void declineDelivery(order.id)
+                                .then(() => loadOrders())
+                                .catch((error) => setError(String(error)))
+                            }}
+                          >
+                            Відмовитися
+                          </button>
+                        ) : null}
+                        {order.status === 'ASSIGNED_TO_COURIER' ||
+                        order.status === 'PICKED_UP' ? (
+                          <button
+                            type="button"
+                            className="primary-button compact"
+                            onClick={() => void startDeliveryFlow(order.id)}
+                          >
                             Почати доставку
                           </button>
                         ) : null}
-                        {order.status === 'PICKED_UP' || order.status === 'DELIVERING' ? (
+                        {order.status === 'DELIVERING' ? (
                           <>
                             <button
                               type="button"
@@ -2588,9 +3734,15 @@ function CourierDashboardPage() {
                               onClick={() => void updateLocation(order.id)}
                               disabled={locationUpdatingOrderId === order.id}
                             >
-                              {locationUpdatingOrderId === order.id ? 'Оновлення...' : 'Оновити локацію'}
+                              {locationUpdatingOrderId === order.id
+                                ? 'Оновлення...'
+                                : 'Оновити локацію'}
                             </button>
-                            <button type="button" className="secondary-button" onClick={() => void markDelivered(order.id)}>
+                            <button
+                              type="button"
+                              className="secondary-button"
+                              onClick={() => void markDelivered(order.id)}
+                            >
                               Доставлено
                             </button>
                           </>
@@ -2599,7 +3751,9 @@ function CourierDashboardPage() {
                     </div>
                   </article>
                 ))}
-                {mine.length === 0 ? <EmptyBox text="Немає активних доставок." /> : null}
+                {mine.length === 0 ? (
+                  <EmptyBox text="Немає активних доставок." />
+                ) : null}
               </div>
             </div>
 
@@ -2612,11 +3766,15 @@ function CourierDashboardPage() {
                       <div>
                         <strong>#{order.publicCode}</strong>
                         <p>
-                          {order.restaurantName} {'>'} {order.address}
+                          {order.restaurantName} {'>'}{' '}
+                          {order.contactsRedacted
+                            ? 'Контакти й адреса приховані після завершення доставки'
+                            : order.address}
                         </p>
                         {courierReviewsByOrderId[order.id]?.length ? (
                           <p style={{ marginTop: '6px' }}>
-                            Відгук клієнта: {courierReviewsByOrderId[order.id][0].rating}/5
+                            Відгук клієнта:{' '}
+                            {courierReviewsByOrderId[order.id][0].rating}/5
                             {courierReviewsByOrderId[order.id][0].comment
                               ? ` — ${courierReviewsByOrderId[order.id][0].comment}`
                               : ''}
@@ -2627,7 +3785,9 @@ function CourierDashboardPage() {
                     </div>
                   </article>
                 ))}
-                {history.length === 0 ? <EmptyBox text="Історія доставок порожня." /> : null}
+                {history.length === 0 ? (
+                  <EmptyBox text="Історія доставок порожня." />
+                ) : null}
               </div>
             </div>
 
@@ -2645,7 +3805,9 @@ function CourierDashboardPage() {
                     </div>
                   </article>
                 ))}
-                {courierReviews.length === 0 ? <EmptyBox text="Поки що немає відгуків від клієнтів." /> : null}
+                {courierReviews.length === 0 ? (
+                  <EmptyBox text="Поки що немає відгуків від клієнтів." />
+                ) : null}
               </div>
             </div>
           </section>
@@ -2672,7 +3834,9 @@ function AdminDashboardPage() {
   const [pendingAssignManager, setPendingAssignManager] = useState(false)
   const [pendingRemoveManager, setPendingRemoveManager] = useState(false)
   const [autoRefresh, setAutoRefresh] = useState(false)
-  const managerAssignableUsers = users.filter((user) => user.role !== 'ADMIN' && user.role !== 'COURIER')
+  const managerAssignableUsers = users.filter(
+    (user) => user.role !== 'ADMIN' && user.role !== 'COURIER',
+  )
 
   const load = async (silent = false) => {
     if (!silent) {
@@ -2680,7 +3844,14 @@ function AdminDashboardPage() {
     }
     setError(null)
     try {
-      const [dashboardResponse, problemsResponse, ordersResponse, usersResponse, restaurantsResponse, couriersResponse] = await Promise.all([
+      const [
+        dashboardResponse,
+        problemsResponse,
+        ordersResponse,
+        usersResponse,
+        restaurantsResponse,
+        couriersResponse,
+      ] = await Promise.all([
         getAdminDashboard(),
         getAdminDeliveryProblems(),
         getAdminOrdersMetrics(),
@@ -2689,12 +3860,16 @@ function AdminDashboardPage() {
         getAdminCouriers(),
       ])
 
-      const calculatedRevenue = ordersResponse.data.reduce((sum, item) => sum + item.totalPrice, 0)
+      const calculatedRevenue = ordersResponse.data.reduce(
+        (sum, item) => sum + item.totalPrice,
+        0,
+      )
       const calculatedTotalOrders = ordersResponse.data.length
 
       setStats({
         ...dashboardResponse.data,
-        totalOrders: calculatedTotalOrders || dashboardResponse.data.totalOrders,
+        totalOrders:
+          calculatedTotalOrders || dashboardResponse.data.totalOrders,
         totalRevenue: calculatedRevenue || dashboardResponse.data.totalRevenue,
       })
       setProblems(problemsResponse.data)
@@ -2718,7 +3893,11 @@ function AdminDashboardPage() {
           : 'fallback',
       )
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Не вдалося завантажити аналітику.')
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : 'Не вдалося завантажити аналітику.',
+      )
     } finally {
       if (!silent) {
         setLoading(false)
@@ -2734,13 +3913,21 @@ function AdminDashboardPage() {
 
     const intervalId = window.setInterval(() => {
       const hasPendingAction =
-        pendingGrantRole || pendingAssignManager || pendingRemoveManager || pendingResolveId !== null
+        pendingGrantRole ||
+        pendingAssignManager ||
+        pendingRemoveManager ||
+        pendingResolveId !== null
       if (hasPendingAction) {
         return
       }
 
       const activeTag = document.activeElement?.tagName?.toUpperCase() ?? ''
-      if (activeTag === 'INPUT' || activeTag === 'SELECT' || activeTag === 'TEXTAREA' || activeTag === 'BUTTON') {
+      if (
+        activeTag === 'INPUT' ||
+        activeTag === 'SELECT' ||
+        activeTag === 'TEXTAREA' ||
+        activeTag === 'BUTTON'
+      ) {
         return
       }
 
@@ -2750,7 +3937,13 @@ function AdminDashboardPage() {
     return () => {
       window.clearInterval(intervalId)
     }
-  }, [autoRefresh, pendingAssignManager, pendingGrantRole, pendingRemoveManager, pendingResolveId])
+  }, [
+    autoRefresh,
+    pendingAssignManager,
+    pendingGrantRole,
+    pendingRemoveManager,
+    pendingResolveId,
+  ])
 
   const resolveProblem = async (problemId: string) => {
     setPendingResolveId(problemId)
@@ -2759,7 +3952,11 @@ function AdminDashboardPage() {
       await resolveDeliveryProblem(problemId)
       await load()
     } catch (resolveError) {
-      setError(resolveError instanceof Error ? resolveError.message : 'Не вдалося закрити звернення.')
+      setError(
+        resolveError instanceof Error
+          ? resolveError.message
+          : 'Не вдалося закрити звернення.',
+      )
     } finally {
       setPendingResolveId(null)
     }
@@ -2779,7 +3976,11 @@ function AdminDashboardPage() {
       setSuccess('Роль RESTAURANT_MANAGER успішно видано.')
       await load(true)
     } catch (roleError) {
-      setError(roleError instanceof Error ? roleError.message : 'Не вдалося змінити роль користувача.')
+      setError(
+        roleError instanceof Error
+          ? roleError.message
+          : 'Не вдалося змінити роль користувача.',
+      )
     } finally {
       setPendingGrantRole(false)
     }
@@ -2804,7 +4005,11 @@ function AdminDashboardPage() {
       setSuccess('Менеджера успішно призначено до ресторану.')
       await load(true)
     } catch (assignError) {
-      setError(assignError instanceof Error ? assignError.message : 'Не вдалося призначити менеджера.')
+      setError(
+        assignError instanceof Error
+          ? assignError.message
+          : 'Не вдалося призначити менеджера.',
+      )
     } finally {
       setPendingAssignManager(false)
     }
@@ -2829,7 +4034,11 @@ function AdminDashboardPage() {
       setSuccess('Менеджера успішно видалено з ресторану.')
       await load(true)
     } catch (removeError) {
-      setError(removeError instanceof Error ? removeError.message : 'Не вдалося видалити менеджера з ресторану.')
+      setError(
+        removeError instanceof Error
+          ? removeError.message
+          : 'Не вдалося видалити менеджера з ресторану.',
+      )
     } finally {
       setPendingRemoveManager(false)
     }
@@ -2837,6 +4046,8 @@ function AdminDashboardPage() {
 
   return (
     <main className="page container">
+      <AdminDeliveryReassignmentPanel />
+      <AdminAuditJournalPanel />
       <div className="section-head">
         <div>
           <h2>Адмін-панель</h2>
@@ -2848,9 +4059,15 @@ function AdminDashboardPage() {
             className="secondary-button"
             onClick={() => setAutoRefresh((value) => !value)}
           >
-            {autoRefresh ? 'Автооновлення: Увімкнено' : 'Автооновлення: Вимкнено'}
+            {autoRefresh
+              ? 'Автооновлення: Увімкнено'
+              : 'Автооновлення: Вимкнено'}
           </button>
-          <button type="button" className="secondary-button" onClick={() => void load(true)}>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => void load(true)}
+          >
             Оновити зараз
           </button>
           {source ? <SourceBadge source={source} /> : null}
@@ -2864,10 +4081,22 @@ function AdminDashboardPage() {
       {!loading && !error ? (
         <>
           <section className="stats-grid">
-            <StatCard title="Користувачів" value={String(stats?.totalUsers ?? 0)} />
-            <StatCard title="Замовлень" value={String(stats?.totalOrders ?? 0)} />
-            <StatCard title="Виручка" value={`${Math.round(stats?.totalRevenue ?? 0)} грн`} />
-            <StatCard title="Проблем доставки" value={String(stats?.openDeliveryProblems ?? 0)} />
+            <StatCard
+              title="Користувачів"
+              value={String(stats?.totalUsers ?? 0)}
+            />
+            <StatCard
+              title="Замовлень"
+              value={String(stats?.totalOrders ?? 0)}
+            />
+            <StatCard
+              title="Виручка"
+              value={`${Math.round(stats?.totalRevenue ?? 0)} грн`}
+            />
+            <StatCard
+              title="Проблем доставки"
+              value={String(stats?.openDeliveryProblems ?? 0)}
+            />
             <StatCard title="Безпека" value="Захист акаунтів" />
           </section>
 
@@ -2879,7 +4108,9 @@ function AdminDashboardPage() {
                   <article key={problem.id} className="order-card">
                     <div className="order-row">
                       <div>
-                        <strong>Замовлення #{problem.orderId.slice(0, 8)}</strong>
+                        <strong>
+                          Замовлення #{problem.orderId.slice(0, 8)}
+                        </strong>
                         <p>{problem.description}</p>
                       </div>
                       <div className="actions-row">
@@ -2891,14 +4122,18 @@ function AdminDashboardPage() {
                             onClick={() => void resolveProblem(problem.id)}
                             disabled={pendingResolveId === problem.id}
                           >
-                            {pendingResolveId === problem.id ? 'Оновлюємо...' : 'Позначити вирішеним'}
+                            {pendingResolveId === problem.id
+                              ? 'Оновлюємо...'
+                              : 'Позначити вирішеним'}
                           </button>
                         ) : null}
                       </div>
                     </div>
                   </article>
                 ))}
-                {problems.length === 0 ? <EmptyBox text="Відкритих проблем доставки немає." /> : null}
+                {problems.length === 0 ? (
+                  <EmptyBox text="Відкритих проблем доставки немає." />
+                ) : null}
               </div>
             </div>
 
@@ -2907,11 +4142,16 @@ function AdminDashboardPage() {
               <div className="form-grid">
                 <label className="form-group">
                   <span>Користувач</span>
-                  <select className="field" value={selectedUserId} onChange={(event) => setSelectedUserId(event.target.value)}>
+                  <select
+                    className="field"
+                    value={selectedUserId}
+                    onChange={(event) => setSelectedUserId(event.target.value)}
+                  >
                     <option value="">Оберіть користувача</option>
                     {managerAssignableUsers.map((user) => (
                       <option key={user.id} value={user.id}>
-                        {(user.email ?? user.phone ?? user.id)} - {user.role} - {user.status}
+                        {user.email ?? user.phone ?? user.id} - {user.role} -{' '}
+                        {user.status}
                       </option>
                     ))}
                   </select>
@@ -2922,12 +4162,15 @@ function AdminDashboardPage() {
                   <select
                     className="field"
                     value={selectedRestaurantId}
-                    onChange={(event) => setSelectedRestaurantId(event.target.value)}
+                    onChange={(event) =>
+                      setSelectedRestaurantId(event.target.value)
+                    }
                   >
                     <option value="">Оберіть ресторан</option>
                     {restaurants.map((restaurant) => (
                       <option key={restaurant.id} value={restaurant.id}>
-                        {restaurant.name} ({restaurant.city}) - {restaurant.verificationStatus}
+                        {restaurant.name} ({restaurant.city}) -{' '}
+                        {restaurant.verificationStatus}
                       </option>
                     ))}
                   </select>
@@ -2935,7 +4178,12 @@ function AdminDashboardPage() {
               </div>
 
               <div className="actions-row" style={{ marginTop: '10px' }}>
-                <button type="button" className="secondary-button" onClick={() => void grantManagerRole()} disabled={pendingGrantRole}>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => void grantManagerRole()}
+                  disabled={pendingGrantRole}
+                >
                   {pendingGrantRole ? 'Оновлюємо...' : 'Видати роль менеджера'}
                 </button>
                 <button
@@ -2944,7 +4192,9 @@ function AdminDashboardPage() {
                   onClick={() => void assignManagerToRestaurant()}
                   disabled={pendingAssignManager}
                 >
-                  {pendingAssignManager ? 'Призначаємо...' : 'Призначити до ресторану'}
+                  {pendingAssignManager
+                    ? 'Призначаємо...'
+                    : 'Призначити до ресторану'}
                 </button>
                 <button
                   type="button"
@@ -2952,11 +4202,14 @@ function AdminDashboardPage() {
                   onClick={() => void removeManagerFromRestaurant()}
                   disabled={pendingRemoveManager}
                 >
-                  {pendingRemoveManager ? 'Видаляємо...' : 'Видалити з ресторану'}
+                  {pendingRemoveManager
+                    ? 'Видаляємо...'
+                    : 'Видалити з ресторану'}
                 </button>
               </div>
               <p style={{ marginTop: '10px' }}>
-                Послідовність: 1) видати роль менеджера 2) призначити до конкретного ресторану 3) за потреби видалити.
+                Послідовність: 1) видати роль менеджера 2) призначити до
+                конкретного ресторану 3) за потреби видалити.
               </p>
             </div>
 
@@ -2969,14 +4222,19 @@ function AdminDashboardPage() {
                       <div>
                         <strong>{courier.displayName ?? courier.userId}</strong>
                         <p>
-                          {courier.verificationStatus} · {courier.profileStatus} · {courier.availabilityStatus}
+                          {courier.verificationStatus} · {courier.profileStatus}{' '}
+                          · {courier.availabilityStatus}
                         </p>
                       </div>
-                      <span className="tag">Доставок: {courier.completedDeliveriesCount}</span>
+                      <span className="tag">
+                        Доставок: {courier.completedDeliveriesCount}
+                      </span>
                     </div>
                   </article>
                 ))}
-                {couriers.length === 0 ? <EmptyBox text="Кур'єрів поки немає." /> : null}
+                {couriers.length === 0 ? (
+                  <EmptyBox text="Кур'єрів поки немає." />
+                ) : null}
               </div>
             </div>
 
@@ -2993,7 +4251,8 @@ function AdminDashboardPage() {
               <div className="summary-row">
                 <span>Верифікації</span>
                 <strong>
-                  R:{stats?.pendingRestaurantVerifications ?? 0} · C:{stats?.pendingCourierVerifications ?? 0}
+                  R:{stats?.pendingRestaurantVerifications ?? 0} · C:
+                  {stats?.pendingCourierVerifications ?? 0}
                 </strong>
               </div>
               <div className="summary-row">
@@ -3018,8 +4277,9 @@ function StatCard({ title, value }: { title: string; value: string }) {
 }
 
 function SourceBadge({ source }: { source: 'api' | 'fallback' }) {
-  void source
-  return null
+  return source === 'fallback' ? (
+    <span className="tag">Демонстраційні дані</span>
+  ) : null
 }
 
 function LoadingBox({ text }: { text: string }) {
@@ -3051,7 +4311,13 @@ function RootRouter() {
         <Route path="/auth" element={<AuthPage />} />
         <Route
           path="*"
-          element={authStatus === 'authenticated' ? <AppShell /> : <Navigate to="/auth" replace />}
+          element={
+            authStatus === 'authenticated' ? (
+              <AppShell />
+            ) : (
+              <Navigate to="/auth" replace />
+            )
+          }
         />
       </Routes>
     </BrowserRouter>
@@ -3061,11 +4327,3 @@ function RootRouter() {
 export default function App() {
   return <RootRouter />
 }
-
-
-
-
-
-
-
-

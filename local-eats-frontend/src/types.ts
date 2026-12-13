@@ -43,7 +43,7 @@ export interface RequestPasswordResetPayload {
 }
 
 export interface ConfirmPasswordResetPayload {
-  userId: string
+  token: string
   newPassword: string
 }
 
@@ -103,6 +103,7 @@ export interface UpdateCustomerProfileRequest {
 export type PriceTier = '$' | '$$' | '$$$'
 
 export interface Restaurant {
+  minOrderAmount?: number
   id: string
   name: string
   cuisine: string
@@ -117,6 +118,8 @@ export interface Restaurant {
 }
 
 export interface Dish {
+  catalogVersion?: number
+  status?: 'AVAILABLE' | 'UNAVAILABLE' | 'HIDDEN'
   id: string
   restaurantId: string
   restaurantServiceFee?: number
@@ -154,6 +157,10 @@ export interface OrderItem {
 }
 
 export interface Order {
+  contactsRedacted?: boolean
+  version?: number
+  paymentStatus?: string
+  restaurantDecisionDeadlineAt?: string
   id: string
   publicCode: string
   restaurantId: string
@@ -177,6 +184,11 @@ export interface Order {
 }
 
 export interface CreateOrderRequest {
+  catalogVersion: number
+  expectedTotal: number
+  checkoutKey: string
+  recipientName: string
+  recipientPhone: string
   restaurantId: string
   paymentMethod: PaymentMethod
   customerAddressId?: string
@@ -303,6 +315,17 @@ export interface ConversationMessage {
 }
 
 export interface PaymentInfo {
+  attempts?: Array<{
+    id: string
+    status: string
+    providerPaymentId: string | null
+    amount: number
+    currency: string
+    expiresAt: string
+    createdAt: string
+    refundPending: boolean
+    reconciliationRequired?: boolean
+  }>
   id: string
   orderId: string
   provider: string

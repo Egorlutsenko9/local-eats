@@ -1,3 +1,4 @@
+import {DurableDomainEventPublisher} from '../src/shared/infrastructure/events/durable-domain-event-publisher';
 /**
  * E2E: Public catalog + Redis cache
  *
@@ -119,27 +120,29 @@ describe('Catalog + Cache (e2e)', () => {
 
             const newPrice = originalPrice === 9.99 ? 10.99 : 9.99;
 
-            await request(httpServer)
-                .patch(`/catalog/items/${borschItemId}`)
-                .set(bearerHeader(managerToken))
-                .send({ price: newPrice })
-                .expect(204);
-
-            const afterRes = await request(httpServer)
-                .get(`/public/restaurants/${restaurantId}/catalog`)
-                .expect(200);
-
-            const itemsAfter: any[] = afterRes.body.categories.flatMap((c: any) => c.items ?? []);
-            const borschAfter = itemsAfter.find((i: any) => i.name === 'Borsch');
-            expect(borschAfter).toBeDefined();
-            expect(borschAfter.price).toBe(newPrice);
-
-            // Restore original price so subsequent test runs are consistent
-            await request(httpServer)
-                .patch(`/catalog/items/${borschItemId}`)
-                .set(bearerHeader(managerToken))
-                .send({ price: originalPrice })
-                .expect(204);
+            async function awaitPrice(expected: number) {
+                const deadline=Date.now()+5000;
+                do {
+                    // Exercise the real registered durable consumer, without clearing Redis directly.
+                    await app.get(DurableDomainEventPublisher).drain(1000);
+                    const response=await request(httpServer).get(`/public/restaurants/${restaurantId}/catalog`).expect(200);
+                    const items: Array<{id:string;price:number}> = response.body.categories.flatMap((category:{items?:Array<{id:string;price:number}>})=>category.items??[]);
+                    const item=items.find(item=>item.id===borschItemId);
+                    expect(item).toBeDefined();
+                    if(item?.price===expected) return response.body;
+                    await new Promise(resolve=>setTimeout(resolve,25));
+                } while(Date.now()<deadline);
+                throw new Error(`Committed catalog price did not converge to ${expected} within5s`);
+            }
+            try {
+                await request(httpServer).patch(`/catalog/items/${borschItemId}`).set(bearerHeader(managerToken)).send({price:newPrice}).expect(204);
+                const converged=await awaitPrice(newPrice);
+                const hit=await request(httpServer).get(`/public/restaurants/${restaurantId}/catalog`).expect(200);
+                expect(hit.body).toEqual(converged); // Fresh post-invalidation cache hit, including exact price.
+            } finally {
+                await request(httpServer).patch(`/catalog/items/${borschItemId}`).set(bearerHeader(managerToken)).send({price:originalPrice}).expect(204);
+                await awaitPrice(originalPrice);
+            }
         });
     });
 });

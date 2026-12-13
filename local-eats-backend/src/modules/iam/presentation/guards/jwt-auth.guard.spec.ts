@@ -1,77 +1,78 @@
-import {ExecutionContext, UnauthorizedException} from "@nestjs/common";
-import {JwtService} from "@nestjs/jwt";
-import {JwtAuthGuard} from "./jwt-auth.guard";
-
-type MockRequest = {
-    headers: Record<string, string | undefined>;
-    user?: unknown;
+import { ExecutionContext, UnauthorizedException } from "@nestjs/common";
+import { JwtService } from "@nestjs/jwt";
+import { JwtAuthGuard } from "./jwt-auth.guard";
+import { buildUser } from "../../__tests__/_helpers/builders";
+import {
+  createMockSessionRepository,
+  createMockUserRepository,
+} from "../../__tests__/_helpers/mocks";
+const context = (authorization?: string) => {
+  const request = { headers: { authorization }, user: undefined as unknown };
+  return {
+    request,
+    ctx: {
+      switchToHttp: () => ({ getRequest: () => request }),
+    } as ExecutionContext,
+  };
 };
-
-const buildContext = (request: MockRequest): ExecutionContext =>
-    ({
-        switchToHttp: () => ({
-            getRequest: () => request,
-            getResponse: () => ({}),
-            getNext: () => ({}),
-        }),
-    }) as unknown as ExecutionContext;
-
 describe("JwtAuthGuard", () => {
-    let jwtService: jest.Mocked<Pick<JwtService, "verifyAsync">>;
-    let guard: JwtAuthGuard;
-
-    beforeEach(() => {
-        jwtService = {verifyAsync: jest.fn()};
-        guard = new JwtAuthGuard(jwtService as unknown as JwtService);
+  const jwt = { verifyAsync: jest.fn() };
+  const sessions = { authenticate: jest.fn() };
+  const guard = new JwtAuthGuard(jwt as unknown as JwtService, sessions);
+  beforeEach(() => {
+    jest.resetAllMocks();
+    jwt.verifyAsync.mockResolvedValue({
+      sub: buildUser().id.value,
+      sid: "session",
+      tokenType: "access",
+      role: "ADMIN",
     });
-
-    it("rejects requests without an Authorization header", async () => {
-        const context = buildContext({headers: {}});
-
-        await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
-            UnauthorizedException,
-        );
-        expect(jwtService.verifyAsync).not.toHaveBeenCalled();
+    sessions.authenticate.mockResolvedValue({
+      userId: buildUser().id.value,
+      role: buildUser().role,
     });
-
-    it("rejects non-Bearer schemes", async () => {
-        const context = buildContext({headers: {authorization: "Basic abc"}});
-
-        await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
-            UnauthorizedException,
-        );
+  });
+  it.each([undefined, "Basic x", "Bearer token extra"])(
+    "rejects malformed header %s",
+    async (header) => {
+      await expect(
+        guard.canActivate(context(header).ctx),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    },
+  );
+  it("maps expired signatures to HTTP 401 so the client can refresh", async () => {
+    jwt.verifyAsync.mockRejectedValue(new Error("jwt expired"));
+    await expect(
+      guard.canActivate(context("Bearer expired").ctx),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+  it("rejects refresh tokens and legacy tokens without a session", async () => {
+    jwt.verifyAsync.mockResolvedValue({
+      sub: buildUser().id.value,
+      role: "ADMIN",
     });
-
-    it("rejects when JWT payload is missing userId or role", async () => {
-        jwtService.verifyAsync.mockResolvedValue({sub: undefined, role: undefined});
-        const context = buildContext({
-            headers: {authorization: "Bearer token"},
-        });
-
-        await expect(guard.canActivate(context)).rejects.toThrow(
-            "Invalid access token",
-        );
+    await expect(
+      guard.canActivate(context("Bearer old").ctx),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+  it("uses the current account role instead of stale JWT claims", async () => {
+    const { ctx, request } = context("Bearer current");
+    await guard.canActivate(ctx);
+    expect(request.user).toEqual({
+      userId: buildUser().id.value,
+      role: buildUser().role,
     });
-
-    it("populates request.user from a valid token (sub fallback)", async () => {
-        jwtService.verifyAsync.mockResolvedValue({sub: "user-1", role: "CUSTOMER"});
-        const request: MockRequest = {headers: {authorization: "Bearer token"}};
-        const context = buildContext(request);
-
-        await expect(guard.canActivate(context)).resolves.toBe(true);
-        expect(request.user).toEqual({userId: "user-1", role: "CUSTOMER"});
-    });
-
-    it("prefers userId over sub when both are present", async () => {
-        jwtService.verifyAsync.mockResolvedValue({
-            sub: "fallback",
-            userId: "user-explicit",
-            role: "ADMIN",
-        });
-        const request: MockRequest = {headers: {authorization: "Bearer token"}};
-        const context = buildContext(request);
-
-        await guard.canActivate(context);
-        expect(request.user).toEqual({userId: "user-explicit", role: "ADMIN"});
-    });
+  });
+  it("rejects revoked sessions immediately", async () => {
+    sessions.authenticate.mockResolvedValue(null);
+    await expect(
+      guard.canActivate(context("Bearer current").ctx),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+  it("rejects missing accounts immediately", async () => {
+    sessions.authenticate.mockResolvedValue(null);
+    await expect(
+      guard.canActivate(context("Bearer current").ctx),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
 });

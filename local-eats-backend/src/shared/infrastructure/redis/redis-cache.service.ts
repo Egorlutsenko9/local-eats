@@ -42,6 +42,7 @@ export class RedisCacheService implements CachePort {
             await this.client.del(this.buildKey(key));
         } catch (err) {
             this.logger.warn(`Cache delete failed for key "${key}": ${err}`);
+            throw err;
         }
     }
 
